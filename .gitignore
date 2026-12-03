@@ -21,3 +21,9 @@ __pycache__/
 *.log
 colcon.meta
 apriltag_debug/
+*.mcap
+*.db3
+obstacle_*/
+build/
+install/
+log/
