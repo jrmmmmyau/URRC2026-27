@@ -1,7 +1,10 @@
+#include <cmath>
 #include <memory>
 
 #include "rclcpp/rclcpp.hpp"
-#include "std_msgs/msg/string.hpp"
+#include "std_msgs/msg/float64.hpp"
+#include "sensor_msgs/msg/joint_state.hpp"
+#include "geometry_msgs/msg/twist_with_covariance_stamped.hpp"
 
 class WheelOdom : public rclcpp::Node
 {
@@ -29,7 +32,7 @@ public:
 
         joint_state_sub_ = create_subscription<sensor_msgs::msg::JointState>(
             "/joint_states", 10,
-            std::bind(&compute_vel, this, std::placeholders::_1));
+            std::bind(&WheelOdom::compute_vel, this, std::placeholders::_1));
 
         twist_pub_ = create_publisher<geometry_msgs::msg::TwistWithCovarianceStamped>(
           "/wheel_odom/twist", 10);
@@ -62,8 +65,8 @@ void compute_vel(sensor_msgs::msg::JointState::SharedPtr msg){
     const char *steer_names[] = {
     "front_left_steering_joint", "front_right_steering_joint",
     "rear_left_steering_joint", "rear_right_steering_joint"};
-  double *angles[4] = {&fl_steering, &fr_steering, &rl_steering, &rr_steering};
-  double speeds[4] = {fl_wheel, fr_wheel, rl_wheel, rr_wheel};
+  float *angles[4] = {&fl_steering, &fr_steering, &rl_steering, &rr_steering};
+  float speeds[4] = {fl_wheel, fr_wheel, rl_wheel, rr_wheel};
   for (size_t i = 0; i < msg->name.size(); ++i) {
       for (size_t wheel = 0; wheel < 4; ++wheel) {
           if (msg->name[i] == steer_names[wheel]) {
@@ -75,10 +78,10 @@ void compute_vel(sensor_msgs::msg::JointState::SharedPtr msg){
   }
 
   //vel of each wheel
-  double vx = 0, vy = 0, ang_vel = 0;
+  float vx = 0, vy = 0, ang_vel = 0;
   for(int i=0; i<4;i++){
-    double u=speeds[i]*r*std::cos(*angles[i]);
-    double w=speeds[i]*r*std::sin(*angles[i]);
+    float u=speeds[i]*r*std::cos(*angles[i]);
+    float w=speeds[i]*r*std::sin(*angles[i]);
     vx+=u;
     vy+=w;
     ang_vel+=(x[i]*w-y[i]*u);
@@ -88,9 +91,9 @@ void compute_vel(sensor_msgs::msg::JointState::SharedPtr msg){
   vy/=4;
   ang_vel/=0.64;//this is sum of x^2+y^2
     // uncertainty grows with speed (regolith slip)
-  double speed = std::hypot(vx, vy);
-  double sv = 0.05 + 0.3 * speed;            // m/s
-  double sw = 0.1 + 0.3 * std::abs(ang_vel); // rad/s
+  float speed = std::hypot(vx, vy);
+  float sv = 0.05 + 0.3 * speed;            // m/s
+  float sw = 0.1 + 0.3 * std::abs(ang_vel); // rad/s
 
   geometry_msgs::msg::TwistWithCovarianceStamped out;
   out.header.stamp = this->now();
@@ -114,7 +117,7 @@ void compute_vel(sensor_msgs::msg::JointState::SharedPtr msg){
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<MinimalSubscriber>());
+  rclcpp::spin(std::make_shared<WheelOdom>());
   rclcpp::shutdown();
   return 0;
 }

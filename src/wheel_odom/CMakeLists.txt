@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(wheel_localization)
+project(wheel_odom)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
@@ -12,15 +12,15 @@ find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 
-add_executable(wheel_localization_node src/wheel_localization_node.cpp)
-target_compile_features(wheel_localization_node PUBLIC cxx_std_17)
-ament_target_dependencies(wheel_localization_node
+add_executable(wheel_odom src/wheel_odom.cpp)
+target_compile_features(wheel_odom PUBLIC cxx_std_17)
+ament_target_dependencies(wheel_odom
   rclcpp
   std_msgs
   sensor_msgs
   geometry_msgs)
 
-install(TARGETS wheel_localization_node
+install(TARGETS wheel_odom
   DESTINATION lib/${PROJECT_NAME})
 
 # uncomment once these folders exist

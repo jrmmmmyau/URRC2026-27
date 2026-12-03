@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>wheel_localization</name>
+  <name>wheel_odom</name>
   <version>0.0.0</version>
   <description>Swerve wheel odometry: body frame twist with covariance from steering angles and wheel speed commands</description>
   <maintainer email="jerome@email.com">jerome</maintainer>
