@@ -43,6 +43,9 @@ def generate_launch_description():
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
+            '/cmd_pos/deposition_extension@std_msgs/msg/Float64]gz.msgs.Double',
+            '/cmd_pos/extraction_extension@std_msgs/msg/Float64]gz.msgs.Double',
+            '/cmd_vel/extraction_chain@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fl_steering@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fr_steering@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/rl_steering@std_msgs/msg/Float64]gz.msgs.Double',
