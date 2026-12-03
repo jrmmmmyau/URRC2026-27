@@ -1,6 +1,8 @@
 #include <cmath>
 #include <Eigen/Dense>
 
+#pragma once
+
 // General EKF: the predict and update steps of Table 7.2,
 // for any number of states.
 class Ekf
