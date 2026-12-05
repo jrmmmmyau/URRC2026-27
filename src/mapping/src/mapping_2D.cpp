@@ -1,4 +1,4 @@
-#include "mapping/mapping.hpp"
+#include "mapping/mapping_2D.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +13,7 @@
 namespace mapping {
 
 Mapping::Mapping()
-: Node("mapping"),
+: Node("mapping_2D"),
   fx_(0.0),
   cx_(0.0),
   resolution_(0.05),
