@@ -112,7 +112,10 @@ automatically stop at an intermediate position. On spawn the zero joint position
 places extraction fully lowered, so raise it first before testing downward motion.
 
 The extraction box is 0.55 x 0.28 x 0.035 m on a 45-degree slide. Positive
-velocity moves it back and up; negative velocity moves it forward and down. The chain
+velocity extends the actuator and moves extraction back and up; negative velocity
+retracts the actuator and moves extraction forward and down. The housing sits
+downhill of the carriage, and the rod emerges uphill. Position 0 is fully
+retracted/lowered; position 0.20 m is fully extended/raised. The chain
 joint rotates a marked sprocket about local +Y. The chain runs and idler are
 visual approximations; chain-link motion, transported soil and cutting forces
 are not simulated.
@@ -139,7 +142,8 @@ ros2 topic echo /extraction/extension/state --field position
 ```
 
 For example, `position: [0.08]` means 8 cm along the slide above its lowest
-position; it is not vertical height or actuator rod extension. To raise from
+position, and 8 cm of actuator extension beyond its retracted reference; it is
+not vertical height. To raise from
 zero to that position, send a small positive velocity and send zero when feedback
 reaches 0.08 m. From a higher position, send negative velocity to lower toward it.
 A controller can automate that comparison; no custom position-control
