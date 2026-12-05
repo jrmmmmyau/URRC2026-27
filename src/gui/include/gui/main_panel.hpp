@@ -8,6 +8,11 @@
 #include <rviz_common/visualization_manager.hpp>
 #include <QPlainTextEdit>
 #include <rcl_interfaces/msg/log.hpp>
+#include <geometry_msgs/msg/pose_stamped.hpp>
+
+#include<QPushButton>
+#include<rviz_common/tool.hpp>
+#include <geometry_msgs/msg/pose_stamped.hpp>
 
 #include <rviz_common/ros_integration/ros_node_abstraction.hpp>
 #include <rviz_common/ros_integration/ros_node_abstraction_iface.hpp>
@@ -50,6 +55,8 @@ private:
 
     void imageCallback(const sensor_msgs::msg::Image::ConstSharedPtr msg);
 
+    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub_;
+
     // pose view
     QLabel * pose_view_;
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
@@ -63,6 +70,10 @@ private:
     rclcpp::Subscription<rcl_interfaces::msg::Log>::SharedPtr log_sub_;
     void logCallback(const rcl_interfaces::msg::Log::ConstSharedPtr msg);
 
+    // click to set goal
+    QPushButton * set_goal_button_;
+    rviz_common::Tool * set_goal_tool_;
+    rviz_common::Tool * move_camera_tool_;
 };
 }  // namespace gui
 

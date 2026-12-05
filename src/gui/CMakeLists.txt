@@ -11,6 +11,7 @@ find_package(rviz_rendering REQUIRED)
 find_package(rviz_default_plugins REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rviz_common REQUIRED)
@@ -43,6 +44,7 @@ ament_target_dependencies(gui
   rviz_default_plugins
   pluginlib
   rcl_interfaces
+  geometry_msgs
 )
 
 target_link_libraries(gui

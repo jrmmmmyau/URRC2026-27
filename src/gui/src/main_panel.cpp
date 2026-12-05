@@ -43,7 +43,7 @@ namespace gui
 {
 // Constructor
 MainPanel::MainPanel(QWidget * parent)
-: rviz_common::Panel(parent), map_view_(nullptr),  camera_view_(nullptr)
+: rviz_common::Panel(parent), map_view_(nullptr),  camera_view_(nullptr), set_goal_button_(nullptr), set_goal_tool_(nullptr), move_camera_tool_(nullptr)
 {
     // overall layout
     auto* main_layout = new QHBoxLayout(this);
@@ -83,6 +83,7 @@ MainPanel::MainPanel(QWidget * parent)
     pose_layout->addWidget(pose_view_);
 
     left_layout->addWidget(pose_frame);
+
 
     // Current stage frame
     auto* stage_frame = new QFrame(this);
@@ -156,9 +157,27 @@ MainPanel::MainPanel(QWidget * parent)
 
     center_layout->addWidget(map_view_);
 
-    // right column (more buttons idk what yet, probably some click to nav)
+    // right column  some click to nav
     auto* right_layout = new QVBoxLayout();
+
+    // goal button
+    set_goal_button_ = new QPushButton("Set Goal");
+    set_goal_button_->setMinimumHeight(40);
+
+    right_layout->addWidget(set_goal_button_);
     right_layout->addStretch();
+
+    connect(set_goal_button_, &QPushButton::clicked, this, [this]() {
+        set_goal_button_->setText("set a goal...");
+
+        if (!rviz_manager_ || !set_goal_tool_) {
+            set_goal_button_->setText("Goal tool not available");
+            return;
+        }
+
+        rviz_manager_->getToolManager()->setCurrentTool(set_goal_tool_);
+    
+    });
 
     // add columns to main layout
     main_layout->addLayout(left_layout, 1);
@@ -239,7 +258,22 @@ void MainPanel::onInitialize()
     map_view_->initialize(rviz_manager_.get());
     rviz_manager_->initialize();
     auto * tool_manager = rviz_manager_->getToolManager();
-    tool_manager->addTool("rviz_default_plugins/MoveCamera");
+    move_camera_tool_ = tool_manager->addTool("rviz_default_plugins/MoveCamera");
+    set_goal_tool_ = tool_manager->addTool("rviz_default_plugins/SetGoal");
+    if (move_camera_tool_) {
+        tool_manager->setCurrentTool(move_camera_tool_);
+    } 
+
+    goal_sub_ = node_ptr_->get_raw_node()->create_subscription<
+        geometry_msgs::msg::PoseStamped>(
+        "/goal_pose",
+        10,
+        [this](const geometry_msgs::msg::PoseStamped::SharedPtr msg) {
+            QMetaObject::invokeMethod(this, [this]() {
+                rviz_manager_->getToolManager()->setCurrentTool(move_camera_tool_);
+                set_goal_button_->setText("Set Goal");
+            }, Qt::QueuedConnection);
+        });
     rviz_manager_->getViewManager()->setCurrentViewControllerType("rviz_default_plugins/TopDownOrtho");
     
     map_view_->setFocusPolicy(Qt::StrongFocus);
@@ -247,7 +281,7 @@ void MainPanel::onInitialize()
     map_view_->setAttribute(Qt::WA_AcceptTouchEvents, true);
     RCLCPP_INFO(logger, "D. Embedded RViz VisualizationManager initialized");
 
-    // test 5004334 
+    // test 5004334  idek 
     rviz_manager_->setFixedFrame("camera_depth_optical_frame");
     rviz_common::Display* grid_display = rviz_manager_->createDisplay(
         "rviz_default_plugins/Grid",
