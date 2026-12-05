@@ -87,7 +87,7 @@
 
 
   <!-- Extraction dimensions, stroke and mass distribution are provisional.
-       Positive extension moves the thin conveyor forward/down at 45 degrees. -->
+       Zero is fully lowered; positive joint travel raises it at 45 degrees. -->
   <xacro:include filename="extraction.xacro"/>
   <xacro:extraction/>
 
