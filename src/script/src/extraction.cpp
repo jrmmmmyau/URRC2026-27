@@ -1,10 +1,25 @@
-#include <cstdio>
+#include <memory>
 
-int main(int argc, char ** argv)
+#include "rclcpp/rclcpp.hpp"
+#include "std_msgs/msg/string.hpp"
+
+class Extraction : public rclcpp::Node
 {
-  (void) argc;
-  (void) argv;
+public:
+  Extraction()
+  : Node("extraction")
+  {
+    
+  }
 
-  printf("hello world script package\n");
+private:
+
+};
+
+int main(int argc, char * argv[])
+{
+  rclcpp::init(argc, argv);
+  rclcpp::spin(std::make_shared<Extraction>());
+  rclcpp::shutdown();
   return 0;
 }
