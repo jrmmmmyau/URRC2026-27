@@ -1,23 +1,18 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:macro name="deposition" params="">
-    <!-- Provisional geometry in metres. +X is the front of the robot.
-         Hopper: 0.38 x 0.32 x 0.163, four 10 mm walls, open top and bottom.
-         Door: front hinge at x=+0.18; rear actuator pin at x=-0.16.
-         Actuator base (-0.15, -0.12, 0.265), closed pin (-0.16, -0.12, 0.045).
-         Closed pin-to-pin length sqrt(0.01^2 + 0.22^2), stroke 0.18 m. -->
-    <xacro:property name="closed_length" value="${sqrt(0.01**2 + 0.22**2)}"/>
-    <xacro:property name="actuator_pitch" value="${atan2(-0.01, -0.22)}"/>
-
+    <!-- Simple actuator-driven floor: no hinge, pivots or closed loop.
+         Actuator points downward. At extension=0 the floor is at z=0.045
+         in the hopper frame; extending 0.18 m lowers it by exactly 0.18 m. -->
     <link name="deposition_system_link">
-      <!-- Rear mounting bracket supports the actuator's upper base pin. -->
+      <!-- Rear mounting bracket supports the fixed actuator housing. -->
       <visual>
-        <origin xyz="-0.185 -0.12 0.239"/>
-        <geometry><box size="0.01 0.03 0.052"/></geometry>
+        <origin xyz="-0.185 -0.12 0.254"/>
+        <geometry><box size="0.01 0.03 0.082"/></geometry>
         <material name="dark_gray"/>
       </visual>
       <visual>
-        <origin xyz="-0.17 -0.12 0.265"/>
+        <origin xyz="-0.17 -0.12 0.295"/>
         <geometry><box size="0.05 0.03 0.015"/></geometry>
         <material name="dark_gray"/>
       </visual>
@@ -70,143 +65,80 @@
       <origin xyz="-0.22 0 0"/>
     </joint>
 
-    <link name="deposition_door_link">
-      <visual>
-        <origin xyz="-0.18 0 0"/>
-        <geometry><box size="0.36 0.30 0.01"/></geometry>
-        <material name="silver"/>
-      </visual>
-      <collision>
-        <origin xyz="-0.18 0 0"/>
-        <geometry><box size="0.36 0.30 0.01"/></geometry>
-      </collision>
-      <visual>
-        <origin rpy="${pi/2} 0 0"/>
-        <geometry><cylinder radius="0.008" length="0.30"/></geometry>
-        <material name="dark_gray"/>
-      </visual>
-      <inertial>
-        <origin xyz="-0.18 0 0"/>
-        <mass value="1.2"/>
-        <inertia ixx="0.00901" ixy="0" ixz="0" iyy="0.01297" iyz="0" izz="0.02196"/>
-      </inertial>
-    </link>
-
-    <!-- Simulation drives this hinge and follows it with calculated actuator
-         positions. Positive angle drops the rear of the bottom door.
-         The actuator's 0.18 m stroke allows approximately 31.6 degrees. -->
-    <joint name="deposition_door_hinge_joint" type="revolute">
-      <parent link="deposition_system_link"/>
-      <child link="deposition_door_link"/>
-      <origin xyz="0.18 0 0.045"/>
-      <axis xyz="0 -1 0"/>
-      <limit lower="0" upper="0.552" effort="200" velocity="0.5"/>
-      <dynamics damping="0.3" friction="0.05"/>
-    </joint>
-
     <link name="deposition_actuator_housing_link">
       <visual>
-        <origin xyz="0 0 0.08"/>
-        <geometry><cylinder radius="0.016" length="0.16"/></geometry>
+        <origin xyz="0 0 0.11"/>
+        <geometry><cylinder radius="0.016" length="0.22"/></geometry>
         <material name="dark_gray"/>
       </visual>
       <collision>
-        <origin xyz="0 0 0.08"/>
-        <geometry><cylinder radius="0.016" length="0.16"/></geometry>
+        <origin xyz="0 0 0.11"/>
+        <geometry><cylinder radius="0.016" length="0.22"/></geometry>
       </collision>
       <inertial>
-        <origin xyz="0 0 0.08"/>
+        <origin xyz="0 0 0.11"/>
         <mass value="0.45"/>
-        <inertia ixx="0.0009888" ixy="0" ixz="0" iyy="0.0009888" iyz="0" izz="0.0000576"/>
+        <inertia ixx="0.0018438" ixy="0" ixz="0" iyy="0.0018438" iyz="0" izz="0.0000576"/>
       </inertial>
     </link>
 
-    <!-- Base pivot position follows the simulated door/actuator geometry. -->
-    <joint name="deposition_actuator_base_joint" type="revolute">
+    <joint name="deposition_actuator_mount_joint" type="fixed">
       <parent link="deposition_system_link"/>
       <child link="deposition_actuator_housing_link"/>
-      <origin xyz="-0.15 -0.12 0.265" rpy="0 ${actuator_pitch} 0"/>
-      <axis xyz="0 1 0"/>
-      <limit lower="-0.6" upper="0.3" effort="200" velocity="1"/>
-      <dynamics damping="0.05" friction="0"/>
+      <origin xyz="-0.15 -0.12 0.295" rpy="0 ${pi} 0"/>
     </joint>
 
     <link name="deposition_actuator_rod_link">
       <visual>
-        <origin xyz="0 0 -0.11"/>
-        <geometry><cylinder radius="0.008" length="0.22"/></geometry>
+        <origin xyz="0 0 -0.125"/>
+        <geometry><cylinder radius="0.008" length="0.25"/></geometry>
         <material name="silver"/>
       </visual>
-      <!-- Telescoping rod collision omitted inside its housing. -->
+      <!-- Rod collision omitted so it can telescope inside the housing. -->
       <inertial>
-        <origin xyz="0 0 -0.11"/>
-        <mass value="0.30"/>
-        <inertia ixx="0.0012148" ixy="0" ixz="0" iyy="0.0012148" iyz="0" izz="0.0000096"/>
+        <origin xyz="0 0 -0.125"/>
+        <mass value="0.35"/>
+        <inertia ixx="0.001828517" ixy="0" ixz="0" iyy="0.001828517" iyz="0" izz="0.0000112"/>
       </inertial>
     </link>
 
-    <!-- Simulated extension follows the coupled position command. -->
+    <!-- The only movable deposition joint. Local +Z points downward. -->
     <joint name="deposition_extension_joint" type="prismatic">
       <parent link="deposition_actuator_housing_link"/>
       <child link="deposition_actuator_rod_link"/>
-      <origin xyz="0 0 ${closed_length}"/>
+      <origin xyz="0 0 0.25"/>
       <axis xyz="0 0 1"/>
       <limit lower="0" upper="0.18" effort="1000" velocity="0.03"/>
       <dynamics damping="10" friction="2"/>
     </joint>
 
-    <link name="deposition_actuator_tip_link">
+    <link name="deposition_floor_link">
       <visual>
-        <origin rpy="${pi/2} 0 0"/>
-        <geometry><cylinder radius="0.008" length="0.025"/></geometry>
-        <material name="dark_gray"/>
+        <geometry><box size="0.36 0.30 0.01"/></geometry>
+        <material name="silver"/>
       </visual>
+      <collision>
+        <geometry><box size="0.36 0.30 0.01"/></geometry>
+      </collision>
       <inertial>
-        <mass value="0.05"/>
-        <inertia ixx="0.000003404" ixy="0" ixz="0" iyy="0.0000016" iyz="0" izz="0.000003404"/>
+        <mass value="1.2"/>
+        <inertia ixx="0.00901" ixy="0" ixz="0" iyy="0.01297" iyz="0" izz="0.02196"/>
       </inertial>
     </link>
 
-    <!-- Rod-end pivot follows the door orientation. No runtime weld is used. -->
-    <joint name="deposition_actuator_tip_joint" type="revolute">
+    <!-- Rigid attachment: the floor translates with the rod, without rotating. -->
+    <joint name="deposition_floor_joint" type="fixed">
       <parent link="deposition_actuator_rod_link"/>
-      <child link="deposition_actuator_tip_link"/>
-      <axis xyz="0 1 0"/>
-      <limit lower="-1.57" upper="1.57" effort="200" velocity="1"/>
-      <dynamics damping="0.05" friction="0"/>
+      <child link="deposition_floor_link"/>
+      <origin xyz="-0.15 0.12 0" rpy="0 ${pi} 0"/>
     </joint>
 
     <gazebo>
-      <!-- Software coupling avoids the DART/ODE crash reproduced with the
-           runtime DetachableJoint constraint. These position servos use bounded
-           velocity commands instead of force PID on the very light pin links.
-           The script/deposition_coupling node supplies all four targets. -->
-      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
-        <joint_name>deposition_door_hinge_joint</joint_name>
-        <topic>/deposition/position/door</topic>
-        <use_velocity_commands>true</use_velocity_commands>
-        <cmd_max>0.15</cmd_max>
-        <initial_position>0</initial_position>
-      </plugin>
-      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
-        <joint_name>deposition_actuator_base_joint</joint_name>
-        <topic>/deposition/position/base</topic>
-        <use_velocity_commands>true</use_velocity_commands>
-        <cmd_max>0.5</cmd_max>
-        <initial_position>0</initial_position>
-      </plugin>
       <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
         <joint_name>deposition_extension_joint</joint_name>
-        <topic>/deposition/position/extension</topic>
+        <topic>/cmd_pos/deposition_extension</topic>
         <use_velocity_commands>true</use_velocity_commands>
         <cmd_max>0.03</cmd_max>
-        <initial_position>0</initial_position>
-      </plugin>
-      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
-        <joint_name>deposition_actuator_tip_joint</joint_name>
-        <topic>/deposition/position/tip</topic>
-        <use_velocity_commands>true</use_velocity_commands>
-        <cmd_max>0.5</cmd_max>
         <initial_position>0</initial_position>
       </plugin>
     </gazebo>

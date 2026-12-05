@@ -47,7 +47,7 @@
       <material name="gray"/>
     </visual>
     <!-- Rear side rails leave a 0.375 x 0.35 m aperture under the hopper.
-         A solid chassis plate here would block the bottom door and discharge. -->
+         A solid chassis plate here would block the moving floor and discharge. -->
     <visual>
       <origin xyz="-0.1875 0.275 0"/>
       <geometry><box size="0.375 0.20 0.04"/></geometry>
@@ -478,10 +478,7 @@ gazebo plug in for joints
       <topic>/cmd_vel/rr_wheel</topic>
     </plugin>
     <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
-      <joint_name>deposition_door_hinge_joint</joint_name>
-      <joint_name>deposition_actuator_base_joint</joint_name>
       <joint_name>deposition_extension_joint</joint_name>
-      <joint_name>deposition_actuator_tip_joint</joint_name>
       <joint_name>extraction_extension_joint</joint_name>
       <joint_name>extraction_chain_joint</joint_name>
       <joint_name>front_left_steering_joint</joint_name>

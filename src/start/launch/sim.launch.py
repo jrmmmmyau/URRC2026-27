@@ -42,10 +42,7 @@ def generate_launch_description():
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/deposition/position/door@std_msgs/msg/Float64]gz.msgs.Double',
-            '/deposition/position/base@std_msgs/msg/Float64]gz.msgs.Double',
-            '/deposition/position/extension@std_msgs/msg/Float64]gz.msgs.Double',
-            '/deposition/position/tip@std_msgs/msg/Float64]gz.msgs.Double',
+            '/cmd_pos/deposition_extension@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/extraction_extension@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_vel/extraction_chain@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fl_steering@std_msgs/msg/Float64]gz.msgs.Double',
@@ -87,18 +84,10 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}]
     )
 
-    deposition_node = Node(
-        package='script',
-        executable='deposition_coupling',
-        output='screen',
-        parameters=[{'use_sim_time': True}],
-    )
-
     return LaunchDescription([
         DeclareLaunchArgument(
             'enable_teleop', default_value='true',
             description='Start the wheel/steering driver; disable for direct joint tests',
         ),
         rsp_node, gazebo, spawn_node, bridge_node, driver_node, imu_driver,
-        deposition_node,
     ])

@@ -65,10 +65,7 @@ def launch_setup(context):
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/deposition/position/door@std_msgs/msg/Float64]gz.msgs.Double',
-            '/deposition/position/base@std_msgs/msg/Float64]gz.msgs.Double',
-            '/deposition/position/extension@std_msgs/msg/Float64]gz.msgs.Double',
-            '/deposition/position/tip@std_msgs/msg/Float64]gz.msgs.Double',
+            '/cmd_pos/deposition_extension@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/extraction_extension@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_vel/extraction_chain@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fl_steering@std_msgs/msg/Float64]gz.msgs.Double',
@@ -96,14 +93,7 @@ def launch_setup(context):
         condition=IfCondition(LaunchConfiguration('enable_teleop')),
     )
 
-    deposition_node = Node(
-        package='script',
-        executable='deposition_coupling',
-        output='screen',
-        parameters=[{'use_sim_time': True}],
-    )
-
-    return [rsp_node, gazebo, spawn_node, bridge_node, driver_node, deposition_node]
+    return [rsp_node, gazebo, spawn_node, bridge_node, driver_node]
 
 
 def generate_launch_description():
