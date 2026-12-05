@@ -3,6 +3,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
@@ -64,6 +65,9 @@ def launch_setup(context):
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
+            '/cmd_pos/deposition_extension@std_msgs/msg/Float64]gz.msgs.Double',
+            '/cmd_pos/extraction_extension@std_msgs/msg/Float64]gz.msgs.Double',
+            '/cmd_vel/extraction_chain@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fl_steering@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fr_steering@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/rl_steering@std_msgs/msg/Float64]gz.msgs.Double',
@@ -73,6 +77,10 @@ def launch_setup(context):
             '/cmd_vel/rl_wheel@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_vel/rr_wheel@std_msgs/msg/Float64]gz.msgs.Double',
             '/world/lunabotics_terrain_arena/model/melbot/joint_state@sensor_msgs/msg/JointState[gz.msgs.Model',
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+            '/top_camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/top_camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/top_camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
         ],
         remappings=[
             ('/world/lunabotics_terrain_arena/model/melbot/joint_state', '/joint_states')
@@ -81,7 +89,8 @@ def launch_setup(context):
     )
 
     driver_node = Node(
-        package='driver', executable='teleop_driver_node', output='screen'
+        package='driver', executable='teleop_driver_node', output='screen',
+        condition=IfCondition(LaunchConfiguration('enable_teleop')),
     )
 
     return [rsp_node, gazebo, spawn_node, bridge_node, driver_node]
@@ -89,6 +98,10 @@ def launch_setup(context):
 
 def generate_launch_description():
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'enable_teleop', default_value='true',
+            description='Start the wheel/steering driver; disable for direct joint tests',
+        ),
         DeclareLaunchArgument(
             'world',
             default_value='1',

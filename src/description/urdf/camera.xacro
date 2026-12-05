@@ -8,6 +8,12 @@
         <geometry><box size="0.025 0.09 0.025"/></geometry>
         <material name="grey"><color rgba="0.5 0.5 0.5 1"/></material>
         </visual>
+        <!-- Lens points along body +X; the optical frame below maps +Z to +X. -->
+        <visual>
+        <origin xyz="0.015 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.009" length="0.005"/></geometry>
+        <material name="camera_lens"><color rgba="0.03 0.03 0.04 1"/></material>
+        </visual>
         <collision>
         <geometry><box size="0.025 0.09 0.025"/></geometry>
         </collision>
