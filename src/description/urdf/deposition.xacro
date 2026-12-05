@@ -137,8 +137,17 @@
       <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
         <joint_name>deposition_extension_joint</joint_name>
         <topic>/cmd_pos/deposition_extension</topic>
-        <use_velocity_commands>true</use_velocity_commands>
-        <cmd_max>0.03</cmd_max>
+        <!-- Position PID applies force in both directions. Positive force
+             lowers the floor; negative force lifts it against gravity.
+             In force mode cmd_min/cmd_max are newtons, not speed limits. -->
+        <use_velocity_commands>false</use_velocity_commands>
+        <p_gain>2000.0</p_gain>
+        <i_gain>300.0</i_gain>
+        <d_gain>120.0</d_gain>
+        <i_max>50.0</i_max>
+        <i_min>-50.0</i_min>
+        <cmd_max>1000.0</cmd_max>
+        <cmd_min>-1000.0</cmd_min>
         <initial_position>0</initial_position>
       </plugin>
     </gazebo>

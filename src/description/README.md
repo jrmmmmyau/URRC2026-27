@@ -48,7 +48,7 @@ it. The floor stays horizontal: there is no hinge, pivot, runtime attachment
 constraint or custom C++ control node. Gazebo's built-in position controller
 directly receives the extension command from the ROS bridge.
 
-| Joint | Command topic | Position range | Speed cap |
+| Joint | Command topic | Position range | URDF velocity limit |
 | --- | --- | --- | --- |
 | `deposition_extension_joint` | `/cmd_pos/deposition_extension` | 0–0.18 m | 0.03 m/s |
 
@@ -67,11 +67,24 @@ ros2 topic pub --once /cmd_pos/deposition_extension std_msgs/msg/Float64 '{data:
 ```
 
 Send each command when you want that movement; the examples are separate
-operations rather than a timed sequence. A full 0.18 m movement takes about
-six simulated seconds at the controller's speed cap. The command is extension,
+operations rather than a timed sequence. The command is extension,
 not the absolute floor height. The URDF effort limit is 1000 N. The actuator's
 local +Z points downward because its fixed mount rotates it by pi around Y.
 The floor's fixed attachment rotates its frame back upright.
+
+The built-in controller uses force-based position PID, with output limits of
+-1000 to +1000 N. Negative force retracts the rod and lifts the floor against
+gravity; positive force extends it downward. The PID gains are provisional:
+P=2000, I=300, D=120, with integral force limited to +/-50 N. The 0.03 m/s value
+is the URDF velocity limit; `cmd_min` and `cmd_max` are force limits in this
+controller mode. Motion timing and gain tuning require a live Gazebo test.
+
+If `/cmd_pos/deposition_extension` receives zero in both ROS and Gazebo but
+`/joint_states` remains near 0.18 m, first try the updated force-based controller.
+The previous configuration used `use_velocity_commands=true`. Rebuild and
+restart the simulation so the new plugin settings are loaded; rebuilding does
+not change an already spawned robot. If it still cannot retract, check joint
+velocity, competing publishers and contact constraints before changing the script.
 
 The hopper has four walls and an open top. At zero extension its floor is at
 z=0.045 m relative to the hopper, or z=0.355 m in `base_link`. A rear chassis
