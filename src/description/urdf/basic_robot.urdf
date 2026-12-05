@@ -87,7 +87,7 @@
 
 
   <!-- Extraction dimensions, stroke and mass distribution are provisional.
-       Positive extension moves the thin conveyor forward/down at 45 degrees. -->
+       Zero is fully raised; negative joint travel lowers it at 45 degrees. -->
   <xacro:include filename="extraction.xacro"/>
   <xacro:extraction/>
 
@@ -400,12 +400,16 @@ gazebo plug in for joints
 
        ========================================================= -->
 <gazebo>  <!--plugin from gazebo package built in, joint attach, topic to subscribe to, pid-p gain-->
-    <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+    <!-- Extraction accepts velocity targets (m/s). The velocity PID applies
+         force to track that speed, including when lifting against gravity. -->
+    <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
       <joint_name>extraction_extension_joint</joint_name>
-      <topic>/cmd_pos/extraction_extension</topic>
-      <p_gain>5000.0</p_gain>
-      <i_gain>500.0</i_gain>
-      <d_gain>300.0</d_gain>
+      <topic>/cmd_vel/extraction_extension</topic>
+      <initial_velocity>0.0</initial_velocity>
+      <use_force_commands>true</use_force_commands>
+      <p_gain>2000.0</p_gain>
+      <i_gain>5000.0</i_gain>
+      <d_gain>0.0</d_gain>
       <i_max>200.0</i_max>
       <i_min>-200.0</i_min>
       <cmd_max>1000.0</cmd_max>
@@ -414,6 +418,12 @@ gazebo plug in for joints
     <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
       <joint_name>extraction_chain_joint</joint_name>
       <topic>/cmd_vel/extraction_chain</topic>
+    </plugin>
+    <!-- Dedicated measured feedback, in addition to the complete joint_states.
+         Bridge as sensor_msgs/JointState: position[0] in m, velocity[0] in m/s. -->
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <joint_name>extraction_extension_joint</joint_name>
+      <topic>/extraction/extension/state</topic>
     </plugin>
     <!-- Match steering response on all four modules. Integral limits are torque
          contributions in N*m; Gazebo's default +/-1 can leave a position error. -->

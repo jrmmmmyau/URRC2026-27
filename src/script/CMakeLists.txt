@@ -7,20 +7,24 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 
 add_executable(extraction src/extraction.cpp)
 target_compile_features(extraction PUBLIC cxx_std_17)
 ament_target_dependencies(extraction
-rclcpp
-std_msgs
+  rclcpp
+  geometry_msgs
+  std_msgs
+  sensor_msgs
 )
 
 add_executable(deposition src/deposition.cpp)
 target_compile_features(deposition PUBLIC cxx_std_17)
 ament_target_dependencies( deposition
-rclcpp
-std_msgs
+  rclcpp
+  std_msgs
 )
 
 install(TARGETS extraction deposition
