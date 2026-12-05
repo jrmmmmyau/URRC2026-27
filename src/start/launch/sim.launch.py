@@ -43,7 +43,8 @@ def generate_launch_description():
         executable='parameter_bridge',
         arguments=[
             '/cmd_pos/deposition_extension@std_msgs/msg/Float64]gz.msgs.Double',
-            '/cmd_pos/extraction_extension@std_msgs/msg/Float64]gz.msgs.Double',
+            '/cmd_vel/extraction_extension@std_msgs/msg/Float64]gz.msgs.Double',
+            '/extraction/extension/state@sensor_msgs/msg/JointState[gz.msgs.Model',
             '/cmd_vel/extraction_chain@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fl_steering@std_msgs/msg/Float64]gz.msgs.Double',
             '/cmd_pos/fr_steering@std_msgs/msg/Float64]gz.msgs.Double',
