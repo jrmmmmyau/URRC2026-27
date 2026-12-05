@@ -83,13 +83,19 @@ long, preserving telescoping overlap throughout the stroke.
 
 | Joint | Control | Command topic | Range / limit |
 | --- | --- | --- | --- |
-| `extraction_extension_joint` | Position | `/cmd_pos/extraction_extension` | 0 raised, 0.20 m lowered; URDF velocity limit 0.03 m/s, effort limit 1000 N |
+| `extraction_extension_joint` | Velocity | `/cmd_vel/extraction_extension` | -0.03–0.03 m/s; travel 0 raised to 0.20 m lowered, URDF effort limit 1000 N |
 | `extraction_chain_joint` | Velocity | `/cmd_vel/extraction_chain` | Signed speed, URDF limit 20 rad/s and 30 N m; 0 stops |
 
 ```bash
-# extraction_extension_joint: lower halfway, then raise when ready.
-ros2 topic pub --once /cmd_pos/extraction_extension std_msgs/msg/Float64 '{data: 0.10}'
-ros2 topic pub --once /cmd_pos/extraction_extension std_msgs/msg/Float64 '{data: 0.0}'
+# extraction_extension_joint: lower at 1 cm/s.
+ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: 0.01}'
+
+# Stop when the measured extension reaches the position you want.
+ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: 0.0}'
+
+# Raise at 1 cm/s, then stop when ready.
+ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: -0.01}'
+ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: 0.0}'
 
 # extraction_chain_joint: spin, reverse, or stop.
 ros2 topic pub --once /cmd_vel/extraction_chain std_msgs/msg/Float64 '{data: 2.0}'
@@ -97,11 +103,54 @@ ros2 topic pub --once /cmd_vel/extraction_chain std_msgs/msg/Float64 '{data: -2.
 ros2 topic pub --once /cmd_vel/extraction_chain std_msgs/msg/Float64 '{data: 0.0}'
 ```
 
+These are separate commands, not a timed sequence. A velocity request persists
+until you replace it, so send zero to stop. The former
+`/cmd_pos/extraction_extension` interface is removed. Stay within +/-0.03 m/s
+and stop at the desired extension instead of driving continuously into a travel
+limit. The velocity controller starts with a zero-speed target; it does not
+automatically stop at an intermediate position.
+
 The extraction box is 0.55 x 0.28 x 0.035 m on a 45-degree slide. Positive
-extension moves it forward and down; retraction moves it back and up. The chain
+velocity moves it forward and down; negative velocity moves it back and up. The chain
 joint rotates a marked sprocket about local +Y. The chain runs and idler are
 visual approximations; chain-link motion, transported soil and cutting forces
 are not simulated.
+
+### Extraction position feedback
+
+`/extraction/extension/state` publishes a `sensor_msgs/msg/JointState`
+containing only `extraction_extension_joint`. Values come from Gazebo's measured
+joint state, not from integrating the command:
+
+| Field | Meaning |
+| --- | --- |
+| `name[0]` | `extraction_extension_joint` |
+| `position[0]` | Actual extension in metres: 0 raised, 0.20 fully lowered |
+| `velocity[0]` | Actual extension velocity in m/s |
+| `header.stamp` | Simulation timestamp |
+
+```bash
+# Watch the measured extension and speed together.
+ros2 topic echo /extraction/extension/state
+
+# Or show only the extension array.
+ros2 topic echo /extraction/extension/state --field position
+```
+
+For example, `position: [0.08]` means 8 cm of actuator travel. To reach that
+extension, send a small positive velocity and send zero when feedback reaches
+0.08 m. A controller can automate that comparison; no custom position-control
+program is included here. Complete feedback also remains in `/joint_states`:
+find `extraction_extension_joint` in `name` and use the matching position index.
+
+The built-in `JointController` uses `use_force_commands=true` to apply a
+force-based velocity PID. The command still specifies m/s; its internal output
+is force in newtons. Provisional gains are P=2000, I=5000 and D=0, integral
+force limits +/-200 N and total force limits +/-1000 N. The integral term can
+supply the force needed to oppose gravity on the 45-degree slide. Zero requests
+zero velocity rather than position hold, so transient drift is possible. These
+gains and live tracking still need testing on the ROS computer. A dedicated
+Gazebo joint-state publisher and ROS bridge provide feedback without a C++ node.
 
 ## Steering: position control
 
