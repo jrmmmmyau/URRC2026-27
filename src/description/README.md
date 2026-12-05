@@ -83,17 +83,17 @@ long, preserving telescoping overlap throughout the stroke.
 
 | Joint | Control | Command topic | Range / limit |
 | --- | --- | --- | --- |
-| `extraction_extension_joint` | Velocity | `/cmd_vel/extraction_extension` | -0.03–0.03 m/s; travel 0 raised to 0.20 m lowered, URDF effort limit 1000 N |
+| `extraction_extension_joint` | Velocity | `/cmd_vel/extraction_extension` | -0.03–0.03 m/s; position 0 fully lowered to 0.20 m fully raised, URDF effort limit 1000 N |
 | `extraction_chain_joint` | Velocity | `/cmd_vel/extraction_chain` | Signed speed, URDF limit 20 rad/s and 30 N m; 0 stops |
 
 ```bash
-# extraction_extension_joint: lower at 1 cm/s.
+# extraction_extension_joint: raise at 1 cm/s (positive).
 ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: 0.01}'
 
 # Stop when the measured extension reaches the position you want.
 ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: 0.0}'
 
-# Raise at 1 cm/s, then stop when ready.
+# Lower at 1 cm/s (negative), then stop when ready.
 ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: -0.01}'
 ros2 topic pub --once /cmd_vel/extraction_extension std_msgs/msg/Float64 '{data: 0.0}'
 
@@ -106,12 +106,13 @@ ros2 topic pub --once /cmd_vel/extraction_chain std_msgs/msg/Float64 '{data: 0.0
 These are separate commands, not a timed sequence. A velocity request persists
 until you replace it, so send zero to stop. The former
 `/cmd_pos/extraction_extension` interface is removed. Stay within +/-0.03 m/s
-and stop at the desired extension instead of driving continuously into a travel
+and stop at the desired position instead of driving continuously into a travel
 limit. The velocity controller starts with a zero-speed target; it does not
-automatically stop at an intermediate position.
+automatically stop at an intermediate position. On spawn the zero joint position
+places extraction fully lowered, so raise it first before testing downward motion.
 
 The extraction box is 0.55 x 0.28 x 0.035 m on a 45-degree slide. Positive
-velocity moves it forward and down; negative velocity moves it back and up. The chain
+velocity moves it back and up; negative velocity moves it forward and down. The chain
 joint rotates a marked sprocket about local +Y. The chain runs and idler are
 visual approximations; chain-link motion, transported soil and cutting forces
 are not simulated.
@@ -125,21 +126,23 @@ joint state, not from integrating the command:
 | Field | Meaning |
 | --- | --- |
 | `name[0]` | `extraction_extension_joint` |
-| `position[0]` | Actual extension in metres: 0 raised, 0.20 fully lowered |
-| `velocity[0]` | Actual extension velocity in m/s |
+| `position[0]` | Measured travel along the slide from the bottom: 0 fully lowered, 0.20 fully raised (m) |
+| `velocity[0]` | Actual slide velocity: positive raises, negative lowers (m/s) |
 | `header.stamp` | Simulation timestamp |
 
 ```bash
 # Watch the measured extension and speed together.
 ros2 topic echo /extraction/extension/state
 
-# Or show only the extension array.
+# Or show only the measured position array.
 ros2 topic echo /extraction/extension/state --field position
 ```
 
-For example, `position: [0.08]` means 8 cm of actuator travel. To reach that
-extension, send a small positive velocity and send zero when feedback reaches
-0.08 m. A controller can automate that comparison; no custom position-control
+For example, `position: [0.08]` means 8 cm along the slide above its lowest
+position; it is not vertical height or actuator rod extension. To raise from
+zero to that position, send a small positive velocity and send zero when feedback
+reaches 0.08 m. From a higher position, send negative velocity to lower toward it.
+A controller can automate that comparison; no custom position-control
 program is included here. Complete feedback also remains in `/joint_states`:
 find `extraction_extension_joint` in `name` and use the matching position index.
 

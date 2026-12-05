@@ -42,7 +42,10 @@
     <joint name="extraction_extension_joint" type="prismatic">
       <parent link="extraction_actuator_housing_link"/>
       <child link="extraction_actuator_rod_link"/>
-      <axis xyz="1 0 0"/>
+      <!-- Zero is fully lowered. Positive travel retracts the rod and raises
+           extraction along the slide; the physical travel range is unchanged. -->
+      <origin xyz="0.20 0 0"/>
+      <axis xyz="-1 0 0"/>
       <limit lower="0" upper="0.20" effort="1000" velocity="0.03"/>
       <dynamics damping="10" friction="5"/>
     </joint>
