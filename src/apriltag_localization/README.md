@@ -1,34 +1,14 @@
 # apriltag_localization
 
-Estimates robot pose in a known field frame from robot-relative AprilTag
-observations. It does not process camera images or run the AprilTag detector.
+## Programs
 
-## Program and data flow
-
-`src/tag_localizer.cpp` builds `tag_localizer`:
-
-```text
-perception/tag_observer → /perception/tag/observations
-    + known map-to-tag poses from YAML
-    → tag_localizer → /tag_pose
-```
-
-For each known observed tag it computes
-`map_to_base = map_to_tag * inverse(base_to_tag)` and publishes a pose. Multiple
-tags can produce multiple messages per observation array; estimates are not
-averaged or fused. Unknown tag IDs are ignored, and arrays whose header frame
-differs from the configured `base_frame` are rejected.
-
-| Direction | Topic | Type / frame |
+| Program / file | What it does | Run |
 | --- | --- | --- |
-| Launch input | `/perception/tag/observations` | `perception/msg/TagObservationArray`; default header frame `base_link` |
-| Output | `/tag_pose` | `geometry_msgs/msg/PoseWithCovarianceStamped`; default header frame `map` |
+| `tag_localizer` | Estimates the robot's field pose from tag observations and known tag positions. | Started by the launch below. |
+| `apriltag.launch.py` | Loads localization settings and starts `tag_localizer`. | `ros2 launch apriltag_localization apriltag.launch.py` |
+| `apriltag.m` | Plots recorded pose CSV data offline. | Open and run in MATLAB. |
 
-The node's unremapped input is `tag/observations`; the launch remaps it to the
-public observation topic above. Output keeps the measurement timestamp. This
-node does **not** broadcast `map` → `odom`, integrate odometry or fuse IMU data.
-
-## Build and launch
+## Build
 
 From the repository root:
 
@@ -36,50 +16,19 @@ From the repository root:
 source /opt/ros/jazzy/setup.bash
 colcon build --packages-up-to apriltag_localization
 source install/setup.bash
-ros2 launch apriltag_localization apriltag.launch.py
 ```
 
-The launch starts only `tag_localizer`. Camera, detector, robot mounting TF and
-[perception's tag observer](../perception/README.md) must already be running.
-For a combined physical-camera/simulation test, build `start` and use
-`ros2 launch start apriltag_test.launch.py` instead of launching duplicates.
+## Topics
 
-| Launch argument | Default |
-| --- | --- |
-| `base_frame` | `base_link` |
-| `observations_topic` | `/perception/tag/observations` |
-| `use_sim_time` | `false` |
+| Direction | Topic | Type / frame |
+| --- | --- | --- |
+| Input | `/perception/tag/observations` | `perception/msg/TagObservationArray`; default `base_link` |
+| Output | `/tag_pose` | `geometry_msgs/msg/PoseWithCovarianceStamped`; default `map` |
 
-Example with simulated measurements and TF:
+## Notes
 
-```bash
-ros2 launch apriltag_localization apriltag.launch.py use_sim_time:=true
-```
-
-## Known tag map and filtering
-
-Edit `config/localization.yaml` before building/installing the package:
-
-| Parameter | Current value / purpose |
-| --- | --- |
-| `map_frame`, `base_frame` | `map`, `base_link` |
-| `position_stddev`, `angle_stddev` | Both 0.05; squared to fill diagonal position/angular covariance |
-| `move_threshold` | 0.1 m; suppresses publication of jumps larger than this between candidate translations |
-| `tag_ids` | `[0]` |
-| `tag_x`, `tag_y`, `tag_z` | `[0.0]` for the known tag's field position in metres |
-| `tag_roll`, `tag_pitch`, `tag_yaw` | `[-1.5708]`, `[0.0]`, `[-1.5708]`, in radians |
-
-All `tag_*` arrays must have the same length or startup fails. Replace the
-example tag pose with your measured field coordinates. The jump filter still
-updates its internal reference to a rejected candidate; it is a simple rejection
-rule, not a persistent outlier filter. Orientation jumps are not thresholded.
-
-```bash
-ros2 topic echo /perception/tag/observations --once
-ros2 topic echo /tag_pose --once
-```
-
-`apriltag.m` is an offline MATLAB plotting helper for logged pose CSV files. It
-is not built or installed as a ROS node. Keep log file paths in that script
-consistent with your own recordings. `/tag_pose` is a measurement source; another
-component must consume it if you want a fused navigation pose.
+- Start camera, detection and [tag observation](../perception/README.md) separately, or use `start/apriltag_test.launch.py` for the combined setup.
+- Set actual field tag positions in `config/localization.yaml`; all `tag_*` lists must have equal length.
+- Launch arguments: `base_frame=base_link`, `observations_topic=/perception/tag/observations`, `use_sim_time=false`.
+- The node's direct input name is `tag/observations`; the launch remaps it to the topic above.
+- Does not publish localization TF or fuse odometry; the translation jump threshold defaults to 0.1 m.
