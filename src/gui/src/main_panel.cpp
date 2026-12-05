@@ -6,8 +6,16 @@
 #include <rviz_common/view_manager.hpp>
 #include <rviz_rendering/render_window.hpp>
 #include <rviz_common/render_panel.hpp>
-#include <rviz_common/visualization_manager.hpp>
+#include <rviz_common/view_manager.hpp>
+#include <rviz_common/rviz_common/visualization_manager.hpp>
 #include <QApplication>
+
+#include <QMouseEvent>
+#include <QWheelEvent>
+#include <QDebug>
+#include <rviz_common/tool_manager.hpp>
+#include <rviz_common/tool.hpp>
+#include <rviz_common/view_controller.hpp>
 
 #include <rviz_common/ros_integration/ros_node_abstraction.hpp>
 #include <cv_bridge/cv_bridge.hpp>
@@ -28,6 +36,8 @@
 
 #include <functional>
 #include <pluginlib/class_list_macros.hpp>
+
+
 
 namespace gui
 {
@@ -228,6 +238,13 @@ void MainPanel::onInitialize()
     RCLCPP_INFO(logger, "C. Embedded RViz VisualizationManager initializing");
     map_view_->initialize(rviz_manager_.get());
     rviz_manager_->initialize();
+    auto * tool_manager = rviz_manager_->getToolManager();
+    tool_manager->addTool("rviz_default_plugins/MoveCamera");
+    rviz_manager_->getViewManager()->setCurrentViewControllerType("rviz_default_plugins/TopDownOrtho");
+    
+    map_view_->setFocusPolicy(Qt::StrongFocus);
+    map_view_->setMouseTracking(true);
+    map_view_->setAttribute(Qt::WA_AcceptTouchEvents, true);
     RCLCPP_INFO(logger, "D. Embedded RViz VisualizationManager initialized");
 
     // test 5004334 
@@ -253,6 +270,11 @@ void MainPanel::onInitialize()
         RCLCPP_ERROR(logger, "Failed to create occupancy grid display");
         return;
     } 
+
+    auto topic_property = map_display->subProp("Topic");
+    if (topic_property) {
+        topic_property->setValue("/map");
+    }
 
     rviz_manager_->startUpdate();
 
