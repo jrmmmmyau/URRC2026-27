@@ -9,7 +9,7 @@ volatile float lowest=-0.20;
 volatile float highest=0.0;
 volatile float ground = -0.10;
 volatile float digging_speed = 0.01;
-volatile float extend_speed = 0.03;
+volatile float extend_speed = 0.05;
 volatile float chain_speed = 2.0;
 
 class Extraction : public rclcpp::Node
@@ -20,6 +20,7 @@ public:
   {
     auto topic_callback =
       [this](std_msgs::msg::String::UniquePtr msg) -> void {
+        state=msg->data;
         if(msg->data == "activate"){
           //digging
           if(position>lowest){
@@ -70,6 +71,10 @@ public:
       [this](sensor_msgs::msg::JointState::SharedPtr msg) {
         if (!msg->position.empty()) {
           position=msg->position[0];
+          if(position<=ground && state=="activate"){
+            motor_out.data=chain_speed;
+            chain_pub_->publish(motor_out);
+          }
         }
       });
 
@@ -87,6 +92,7 @@ private:
     std_msgs::msg::Float64 motor_out;
     std_msgs::msg::Float64 linear_out;
   float position=0.0;
+  std::string state = "stop";
 
 };
 
