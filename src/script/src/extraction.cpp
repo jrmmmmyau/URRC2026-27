@@ -5,11 +5,11 @@
 #include "std_msgs/msg/float64.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 
-volatile float lowest=0.0;
-volatile float highest=2.0;
-volatile float ground = 1.0;
-volatile float digging_speed = 0.1;
-volatile float extend_speed = 1.0;
+volatile float lowest=-0.20;
+volatile float highest=0.0;
+volatile float ground = -0.10;
+volatile float digging_speed = 0.01;
+volatile float extend_speed = 0.03;
 volatile float chain_speed = 2.0;
 
 class Extraction : public rclcpp::Node
@@ -68,7 +68,9 @@ public:
     joint_state_sub_ = create_subscription<sensor_msgs::msg::JointState>(
       "/extraction/extension/state", 10,
       [this](sensor_msgs::msg::JointState::SharedPtr msg) {
-        position=msg->position[0];
+        if (!msg->position.empty()) {
+          position=msg->position[0];
+        }
       });
 
     RCLCPP_INFO(get_logger(), "Extraction node started");
@@ -84,7 +86,7 @@ private:
       "/cmd_vel/extraction_chain", 10);
     std_msgs::msg::Float64 motor_out;
     std_msgs::msg::Float64 linear_out;
-  float position;
+  float position=0.0;
 
 };
 

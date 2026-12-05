@@ -87,7 +87,7 @@
 
 
   <!-- Extraction dimensions, stroke and mass distribution are provisional.
-       Zero is fully lowered; positive joint travel raises it at 45 degrees. -->
+       Zero is fully raised; negative joint travel lowers it at 45 degrees. -->
   <xacro:include filename="extraction.xacro"/>
   <xacro:extraction/>
 
