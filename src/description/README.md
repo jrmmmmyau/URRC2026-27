@@ -1,8 +1,26 @@
-# Robot joint commands
+# description: robot model and joint commands
 
 ROS 2 Jazzy / Gazebo Harmonic robot description. Coordinates are +X forward,
 +Y left, +Z up. Linear positions use metres; angular positions use radians;
 angular velocities use rad/s. Every command below uses `std_msgs/msg/Float64`.
+
+## What this package provides
+
+This package installs model files, not a standalone ROS executable. The
+[start launches](../start/README.md) expand the model with Xacro, pass it to
+`robot_state_publisher` for TF and visual geometry, and spawn it in Gazebo.
+Gazebo's embedded plugins run the joint controllers and simulated sensors.
+
+| File | What it does |
+| --- | --- |
+| `urdf/basic_robot.urdf` | Main Xacro entry point; chassis, four steering/wheel modules, IMU/camera mounts, extraction/drive plugins and joint-state publication |
+| `urdf/extraction.xacro` | Diagonal slide, uphill-extending linear actuator, thin conveyor box and rotating chain drive sprocket |
+| `urdf/deposition.xacro` | Four-wall hopper, fixed actuator housing, prismatic rod and rigidly attached translating floor; deposition position PID |
+| `urdf/camera.xacro` | Reusable camera macro: housing/lens geometry, optical frame and Gazebo RGB/depth sensor |
+
+The model has 11 movable joints and 10 fixed joints. Camera and actuator
+dimensions are provisional. High-level activate/deactivate programs live in
+[script](../script/README.md); the direct joint commands below bypass them.
 
 ## Build and start
 
@@ -48,7 +66,7 @@ it. The floor stays horizontal: there is no hinge, pivot, runtime attachment
 constraint or custom C++ control node. Gazebo's built-in position controller
 directly receives the extension command from the ROS bridge.
 
-| Joint | Command topic | Position range | Speed cap |
+| Joint | Command topic | Position range | URDF velocity limit |
 | --- | --- | --- | --- |
 | `deposition_extension_joint` | `/cmd_pos/deposition_extension` | 0–0.18 m | 0.03 m/s |
 
@@ -67,11 +85,17 @@ ros2 topic pub --once /cmd_pos/deposition_extension std_msgs/msg/Float64 '{data:
 ```
 
 Send each command when you want that movement; the examples are separate
-operations rather than a timed sequence. A full 0.18 m movement takes about
-six simulated seconds at the controller's speed cap. The command is extension,
+operations rather than a timed sequence. The command is extension,
 not the absolute floor height. The URDF effort limit is 1000 N. The actuator's
 local +Z points downward because its fixed mount rotates it by pi around Y.
 The floor's fixed attachment rotates its frame back upright.
+
+The current deposition plugin uses force-based position PID
+(`use_velocity_commands=false`): P=2000, I=300, D=120, integral limits +/-50 N
+and total output limits +/-1000 N. The controller applies force in both
+directions to approach and hold the position. `cmd_min`/`cmd_max` are newtons
+in this mode, not velocity limits; actual travel timing depends on the physics
+and tuning rather than a guaranteed six-second move.
 
 The hopper has four walls and an open top. At zero extension its floor is at
 z=0.045 m relative to the hopper, or z=0.355 m in `base_link`. A rear chassis
@@ -161,14 +185,20 @@ Gazebo joint-state publisher and ROS bridge provide feedback without a C++ node.
 
 `script/src/extraction.cpp` uses the same coordinates: `highest=0`,
 `lowest=-0.20` and the provisional halfway digging threshold `ground=-0.10`.
-Its existing activate/deactivate/stop branches are preserved. The transit speed
-is 0.03 m/s and digging speed is 0.01 m/s; chain speed remains 2 rad/s.
-The script updates velocity commands when it receives `extraction_state`;
-the feedback callback only stores position. If you want it to reconsider the
-digging threshold or endpoint as it moves, continue sending the requested state
-(for example `ros2 topic pub -r 10 /extraction_state std_msgs/msg/String
-"{data: activate}"`). A single state message does not continuously recalculate
-its decisions.
+The current script requests transit speed 0.05 m/s and digging speed 0.01 m/s;
+chain speed is 2 rad/s. Its 0.05 m/s transit request exceeds the URDF's declared
+0.03 m/s velocity limit; see [script's current behavior and limitations](../script/README.md).
+The script updates slide velocity when it receives `extraction_state`. Its
+feedback callback stores position and starts the chain when an active extraction
+passes -0.10 m; it does not switch slide speed or stop at the endpoint. Keep
+publishing the requested state to re-evaluate those decisions:
+
+```bash
+ros2 topic pub -r 10 /extraction_state std_msgs/msg/String '{data: activate}'
+```
+
+Stop that publisher before requesting another state, then send `stop` to stop
+both slide and chain. The script programs are not started by `sim.launch.py`.
 
 ## Steering: position control
 
@@ -299,13 +329,7 @@ In RViz, set **Fixed Frame** to `base_link`, add **RobotModel**, and select
 only displays joint states; Gazebo and its controllers produce the motion.
 Do not run `joint_state_publisher` alongside Gazebo on the same topic.
 
-## Model files and verification
-
-- `urdf/basic_robot.urdf`: main Xacro entry point, chassis, wheel modules, sensor
-  mounting, extraction/wheel control and joint-state publication.
-- `urdf/deposition.xacro`: hopper, actuator and translating floor.
-- `urdf/extraction.xacro`: extraction slide and sprocket.
-- `urdf/camera.xacro`: camera body, optical frame and RGB/depth sensor.
+## Inspect the installed model
 
 The entry point contains Xacro despite the `.urdf` extension. The launch files
 expand it automatically. To inspect the installed model:
@@ -325,7 +349,7 @@ The former hinged linkage and runtime attachment are removed. There are no
 or `/deposition/linkage/...` topics in this design. The existing `script`
 package is not needed to control the joints or launch this simulation.
 
-Xacro expansion, URDF structure/inertias, floor travel/orientation/clearance,
-controller/bridge connections and Python launch syntax can be checked without
-ROS. Full Jazzy compilation, Gazebo motion stability and camera output still
-need verification on the ROS computer.
+These commands and descriptions are based on the current `dev` sources and
+controller declarations. Documentation review does not certify a new ROS build
+or hardware operation; validate actual feedback, motion and camera output on
+the target machine after changing model/controller settings.
