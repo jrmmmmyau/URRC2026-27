@@ -20,7 +20,7 @@ def generate_launch_description():
             'localization_config',
             default_value=os.path.join(localization_share, 'config', 'localization.yaml'),
         ),
-        DeclareLaunchArgument('base_frame', default_value='base_link'),
+        DeclareLaunchArgument('base_frame', default_value='camera_link'),
         DeclareLaunchArgument('tag_frame_prefix', default_value='tag_'),
 
         DeclareLaunchArgument(
@@ -93,4 +93,12 @@ def generate_launch_description():
                 ('tag_pose', '/tag_pose'),
             ],
         ),
+        #the mapping node
+        Node(
+            package='mapping',
+            executable='mapping_3D',
+            name='mapping_3D',
+            output='screen',
+
+        )
     ])
