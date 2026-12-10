@@ -46,11 +46,11 @@ def generate_launch_description():
         # Adapt the existing AprilTag detection to the shared camera topics.
         GroupAction([
             SetRemap(
-                src='/camera/top_camera/color/image_raw',
+                src='/camera/camera/color/image_raw',
                 dst='/camera/camera/color/image_raw',
             ),
             SetRemap(
-                src='/camera/top_camera/color/camera_info',
+                src='/camera/camera/color/camera_info',
                 dst='/camera/camera/color/camera_info',
             ),
             IncludeLaunchDescription(
@@ -91,12 +91,13 @@ def generate_launch_description():
             remappings=[
                 ('tag/observations', '/perception/tag/observations'),
                 ('tag_pose', '/tag_pose'),
+
             ],
         ),
         #the mapping node
         Node(
             package='mapping',
-            executable='mapping_3D',
+            executable='mapping_3d_node',
             name='mapping_3D',
             output='screen',
 
