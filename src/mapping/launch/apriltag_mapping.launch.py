@@ -18,7 +18,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'localization_config',
-            default_value=os.path.join(localization_share, 'config', 'localization.yaml'),
+            default_value=os.path.join(localization_share, 'config', 'localization_camera.yaml'),
         ),
         DeclareLaunchArgument('base_frame', default_value='camera_link'),
         DeclareLaunchArgument('tag_frame_prefix', default_value='tag_'),
@@ -39,6 +39,7 @@ def generate_launch_description():
                 'camera_name': 'camera',
                 'enable_color': 'true',
                 'enable_depth': 'true',
+                'enable_sync': 'true',
                 'rgb_camera.color_profile': LaunchConfiguration('color_profile'),
             }.items(),
         ),
