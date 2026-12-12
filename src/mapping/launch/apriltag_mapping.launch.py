@@ -25,7 +25,7 @@ def generate_launch_description():
 
         DeclareLaunchArgument(
             'color_profile',
-            default_value='848x480x30',
+            default_value='1280x720x30',
             description='RealSense RGB stream resolution and frame rate',
         ),
 
