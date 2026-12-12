@@ -15,15 +15,11 @@ find_package(tf2_ros REQUIRED)
 find_package(Eigen3 REQUIRED)
 include_directories(include)
 
-add_executable(speed_ekf src/speed_ekf.cpp)
-ament_target_dependencies(speed_ekf rclcpp sensor_msgs geometry_msgs)
-target_link_libraries(speed_ekf Eigen3::Eigen)
+add_executable(local_ekf src/local_ekf.cpp)
+ament_target_dependencies(local_ekf rclcpp sensor_msgs geometry_msgs nav_msgs tf2_ros)
+target_link_libraries(local_ekf Eigen3::Eigen)
 
-add_executable(integrate src/integrate.cpp)
-ament_target_dependencies(integrate rclcpp nav_msgs geometry_msgs tf2_ros)
-target_link_libraries(integrate Eigen3::Eigen)
-
-install(TARGETS speed_ekf integrate DESTINATION lib/${PROJECT_NAME})
+install(TARGETS local_ekf DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
