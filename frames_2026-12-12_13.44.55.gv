@@ -1,11 +1,12 @@
 digraph G {
+"camera_color_optical_frame" -> "tag_0"[label=" Broadcaster: default_authority\nAverage rate: 19.034\nBuffer length: 2.102\nMost recent transform: 1797101095.73554\nOldest transform: 1797101093.634037\n"];
+"camera_color_frame" -> "camera_color_optical_frame"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
+"map" -> "camera_link"[label=" Broadcaster: default_authority\nAverage rate: 18.623\nBuffer length: 2.202\nMost recent transform: 1797101095.73554\nOldest transform: 1797101093.533968\n"];
 "camera_link" -> "camera_depth_frame"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
 "camera_depth_frame" -> "camera_depth_optical_frame"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
 "camera_link" -> "camera_color_frame"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
-"camera_color_frame" -> "camera_color_optical_frame"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
-"camera_color_optical_frame" -> "tag_0"[label=" Broadcaster: default_authority\nAverage rate: 28.73\nBuffer length: 4.003\nMost recent transform: 1797100510.929138\nOldest transform: 1797100506.926356\n"];
 edge [style=invis];
  subgraph cluster_legend { style=bold; color=black; label ="view_frames Result";
-"Recorded at time: 1797100511.0587375"[ shape=plaintext ] ;
-}->"camera_link";
+"Recorded at time: 1797101095.959498"[ shape=plaintext ] ;
+}->"map";
 }

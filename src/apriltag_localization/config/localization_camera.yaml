@@ -12,5 +12,5 @@ tag_localizer:
     tag_y: [0.0]
     tag_z: [0.0]
     tag_roll: [0.0]
-    tag_pitch: [0.0]
+    tag_pitch: [1.5708]
     tag_yaw: [0.0]
