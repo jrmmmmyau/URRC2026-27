@@ -9,6 +9,7 @@
 #include <QPlainTextEdit>
 #include <rcl_interfaces/msg/log.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
+#include <geometry_msgs/msg/twist.hpp>
 
 #include<QPushButton>
 #include<rviz_common/tool.hpp>
@@ -17,6 +18,7 @@
 #include <rviz_common/ros_integration/ros_node_abstraction.hpp>
 #include <rviz_common/ros_integration/ros_node_abstraction_iface.hpp>
 
+#include <std_msgs/msg/string.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 #include <nav_msgs/msg/occupancy_grid.hpp>
@@ -64,6 +66,8 @@ private:
 
     // Current stage
     QLabel * stage_view_;
+    rclcpp::Subscription<std_msgs::msg::String>::SharedPtr mode_sub_;
+    void modeCallback(const std_msgs::msg::String::ConstSharedPtr msg);
 
     // Robot status / ROS logs
     QPlainTextEdit * status_view_;
@@ -74,6 +78,16 @@ private:
     QPushButton * set_goal_button_;
     rviz_common::Tool * set_goal_tool_;
     rviz_common::Tool * move_camera_tool_;
+
+    // stage select publisher
+    rclcpp::Publisher<std_msgs::msg::String>::SharedPtr mode_pub_;
+    QPushButton * driving_button_;
+    QPushButton * extracting_button_;
+    QPushButton * depositing_button_;
+    void publishMode(const std::string & mode);
+
+    // stop robot 
+    rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr stop_pub_;
 };
 }  // namespace gui
 

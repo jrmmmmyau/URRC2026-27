@@ -12,6 +12,7 @@ find_package(rviz_default_plugins REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rviz_common REQUIRED)
@@ -37,6 +38,7 @@ target_include_directories(gui PUBLIC
 ament_target_dependencies(gui
   rclcpp
   nav_msgs
+  std_msgs
   sensor_msgs
   cv_bridge
   rviz_common

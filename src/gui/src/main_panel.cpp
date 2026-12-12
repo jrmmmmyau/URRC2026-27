@@ -6,10 +6,12 @@
 #include <rviz_common/view_manager.hpp>
 #include <rviz_rendering/render_window.hpp>
 #include <rviz_common/render_panel.hpp>
+#include <cctype>
 #include <rviz_common/view_manager.hpp>
 #include <rviz_common/rviz_common/visualization_manager.hpp>
 #include <QApplication>
 
+#include <QGridLayout>
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QDebug>
@@ -100,7 +102,7 @@ MainPanel::MainPanel(QWidget * parent)
         "font-weight: bold; color: white; border: none; font-size: 11px;"
     );
 
-    stage_view_ = new QLabel("", stage_frame);
+    stage_view_ = new QLabel("Waiting for stage...", stage_frame);
     stage_view_->setStyleSheet(
         "color: white; border: none; font-size: 11px;"
     );
@@ -160,9 +162,200 @@ MainPanel::MainPanel(QWidget * parent)
     // right column  some click to nav
     auto* right_layout = new QVBoxLayout();
 
+    // stage select 
+    auto* stage_select_frame = new QFrame(this);
+    stage_select_frame->setFrameShape(QFrame::StyledPanel);
+    stage_select_frame->setStyleSheet(
+        "QFrame {"
+        "background-color: #333;"
+        "border: 1px solid gray;"
+        "border-radius: 5px;"
+        "}"
+    );
+
+    auto* stage_select_layout = new QVBoxLayout(stage_select_frame);
+    stage_select_layout->setContentsMargins(5, 5, 5, 5);
+    stage_select_layout->setSpacing(5);
+
+    // title
+    auto* stage_select_title = new QLabel("STAGE SELECT", stage_select_frame);
+    stage_select_title->setAlignment(Qt::AlignCenter);
+    stage_select_title->setStyleSheet(
+        "color: #4FC3F7;"
+        "font-weight: bold;"
+        "font-size: 13px;"
+        "border: none;"
+    );
+
+    stage_select_layout->addWidget(stage_select_title);
+
+    // button style
+    QString button_style = 
+        "QPushButton {"
+        "background-color: #444:"
+        "color: white;"
+        "border: 1px solid #666;"
+        "border-radius: 4px;"
+        "padding: 8px;"
+        "font-size: 12px;"
+        "font-weight: bold;"
+        "}";
+
+
+    // driving button
+    driving_button_ = new QPushButton("Driving", stage_select_frame);
+    driving_button_->setMinimumHeight(20);
+    driving_button_->setStyleSheet(button_style);
+    stage_select_layout->addWidget(driving_button_);
+
+    // extracting button
+    extracting_button_ = new QPushButton("Extracting", stage_select_frame);
+    extracting_button_->setMinimumHeight(20);
+    extracting_button_->setStyleSheet(button_style);
+    stage_select_layout->addWidget(extracting_button_);
+
+    // depositing button
+    depositing_button_ = new QPushButton("Depositing", stage_select_frame);
+    depositing_button_->setMinimumHeight(20);
+    depositing_button_->setStyleSheet(button_style);
+    stage_select_layout->addWidget(depositing_button_);
+
+    right_layout->addWidget(stage_select_frame);
+
+    // connect stage buttons
+    connect(driving_button_, &QPushButton::clicked, this, [this]() {
+        publishMode("driving");
+    });
+
+    connect(extracting_button_, &QPushButton::clicked, this, [this]() {
+        publishMode("extracting");
+    });
+
+    connect(depositing_button_, &QPushButton::clicked, this, [this]() {
+        publishMode("depositing");
+    });
+    
+
+    // drive pad
+    auto* drive_pad_frame = new QFrame(this);
+    drive_pad_frame->setFrameShape(QFrame::StyledPanel);
+    drive_pad_frame->setStyleSheet(
+        "QFrame {"
+        "background-color: #333;"
+        "border: 1px solid gray;"
+        "border-radius: 5px;"
+        "}"
+    );
+
+    auto* drive_pad_layout = new QVBoxLayout(drive_pad_frame);
+    drive_pad_layout->setContentsMargins(5, 5, 5, 5);
+    drive_pad_layout->setSpacing(4);
+
+    auto* drive_pad_title = new QLabel("DRIVE PAD", drive_pad_frame);
+    drive_pad_title->setAlignment(Qt::AlignCenter);
+    drive_pad_title->setStyleSheet(
+        "color: #4FC3F7;"
+        "font-weight: bold;"
+        "font-size: 13px;"
+        "border: none;"
+    );
+
+    drive_pad_layout->addWidget(drive_pad_title);
+    auto* direction_layout = new QGridLayout();
+    direction_layout->setSpacing(3);
+    QString direction_style =
+        "QPushButton {"
+        "background-color: #444:"
+        "color: white;"
+        "border: 1px solid #666;"
+        "border-radius: 4px;"
+        "font-size: 20px;"
+        "font-weight: bold;"
+        "}";
+
+    auto* forward_button = new QPushButton(QString::fromUtf8("\u2191"));
+    auto* backward_button = new QPushButton(QString::fromUtf8("\u2193"));
+    auto* left_button = new QPushButton(QString::fromUtf8("\u2190"));
+    auto* right_button = new QPushButton(QString::fromUtf8("\u2192"));
+
+    forward_button->setMinimumSize(45, 35);
+    backward_button->setMinimumSize(45, 35);
+    left_button->setMinimumSize(45, 35);
+    right_button->setMinimumSize(45, 35);
+
+    forward_button->setStyleSheet(direction_style);
+    backward_button->setStyleSheet(direction_style);
+    left_button->setStyleSheet(direction_style);
+    right_button->setStyleSheet(direction_style);
+
+    direction_layout->addWidget(forward_button, 0, 1);
+    direction_layout->addWidget(backward_button, 2, 1);
+    direction_layout->addWidget(left_button, 1, 0);
+    direction_layout->addWidget(right_button, 1, 2);
+    drive_pad_layout->addLayout(direction_layout);
+    right_layout->addWidget(drive_pad_frame);
+
+    const double drive_speed = 0.2;
+    const double turn_speed = 0.5;
+    auto publish_drive = [this](double linear, double angular) {
+        if (!stop_pub_) {
+            return;
+        }
+
+        geometry_msgs::msg::Twist msg;
+        msg.linear.x = linear;
+        msg.angular.z = angular;
+
+        stop_pub_->publish(msg);
+    };
+
+    connect(forward_button, &QPushButton::pressed, this, [=]() {
+        publish_drive(drive_speed, 0.0);
+    });
+    connect(forward_button, &QPushButton::released, this, [=]() {
+        publish_drive(0.0, 0.0);
+    });
+
+    connect(backward_button, &QPushButton::pressed, this, [=]() {
+        publish_drive(-drive_speed, 0.0);
+    });
+    connect(backward_button, &QPushButton::released, this, [=]() {
+        publish_drive(0.0, 0.0);
+    });
+
+    connect(left_button, &QPushButton::pressed, this, [=]() {
+        publish_drive(0.0, turn_speed);
+    });
+    connect(left_button, &QPushButton::released, this, [=]() {
+        publish_drive(0.0, 0.0);
+    });
+
+    connect(right_button, &QPushButton::pressed, this, [=]() {
+        publish_drive(0.0, -turn_speed);
+    });
+    connect(right_button, &QPushButton::released, this, [=]() {
+        publish_drive(0.0, 0.0);
+    });
+
+    // auto teleop (not functional rn)
+    auto* mode_button = new QPushButton("auto / teleop");
+    mode_button->setMinimumHeight(30);
+    mode_button->setStyleSheet(
+        "QPushButton {"
+        "background-color: #444:"
+        "color: white;"
+        "border: 1px solid #666;"
+        "border-radius: 4px;"
+        "font-size: 12px;"
+        "font-weight: bold;"
+        "}"
+    );
+
+    right_layout->addWidget(mode_button);
+
     // goal button
     set_goal_button_ = new QPushButton("Set Goal");
-    set_goal_button_->setMinimumHeight(40);
+    set_goal_button_->setMinimumHeight(30);
 
     right_layout->addWidget(set_goal_button_);
     right_layout->addStretch();
@@ -178,6 +371,36 @@ MainPanel::MainPanel(QWidget * parent)
         rviz_manager_->getToolManager()->setCurrentTool(set_goal_tool_);
     
     });
+
+    // stop button
+    auto* stop_button = new QPushButton("STOP");
+    stop_button->setMinimumHeight(30);
+    stop_button->setStyleSheet(
+        "QPushButton {"
+        "background-color: #B71C1C;"
+        "color: white;"
+        "border: 1px solid #D32F2F;"
+        "border-radius: 4px;"
+        "font-size: 13px;"
+        "font-weight: bold;"
+        "}"
+    );
+
+    right_layout->addWidget(stop_button);
+
+    connect(stop_button, &QPushButton::clicked, this, [this]() {
+        if (!stop_pub_) {
+            return;
+        }
+        geometry_msgs::msg::Twist stop_msg;
+        stop_pub_->publish(stop_msg);
+        RCLCPP_INFO(
+            node_ptr_->get_raw_node()->get_logger(),
+            "STOP sent"
+        );
+    });
+
+    right_layout->addStretch(2);
 
     // add columns to main layout
     main_layout->addLayout(left_layout, 1);
@@ -203,6 +426,29 @@ void MainPanel::onInitialize()
     }
 
     auto node = node_ptr_->get_raw_node();
+
+    // pub for stop robot
+    stop_pub_ = node->create_publisher<geometry_msgs::msg::Twist>(
+        "/drive_cmd_vel",
+        10
+    );
+
+    // stage publisher (for now just a string bc jerome said so)
+    mode_pub_ = node->create_publisher<std_msgs::msg::String>(
+        "/mode_status",
+        10
+    );
+
+    //stage subscription
+    mode_sub_ = node->create_subscription<std_msgs::msg::String>(
+        "/mode_status",
+        10,
+        std::bind(
+            &MainPanel::modeCallback,
+            this,
+            std::placeholders::_1
+        )
+    );
 
 
     // Camera subscription uses the ORIGINAL RViz node
@@ -269,6 +515,15 @@ void MainPanel::onInitialize()
         "/goal_pose",
         10,
         [this](const geometry_msgs::msg::PoseStamped::SharedPtr msg) {
+
+            RCLCPP_INFO(
+                node_ptr_->get_raw_node()->get_logger(),
+                "goal set to X: %.2f, Y: %.2f, Z: %.2f",
+                msg->pose.position.x,
+                msg->pose.position.y,
+                msg->pose.position.z
+            );
+
             QMetaObject::invokeMethod(this, [this]() {
                 rviz_manager_->getToolManager()->setCurrentTool(move_camera_tool_);
                 set_goal_button_->setText("Set Goal");
@@ -312,6 +567,44 @@ void MainPanel::onInitialize()
 
     rviz_manager_->startUpdate();
 
+}
+
+// mode callback
+void MainPanel::modeCallback(const std_msgs::msg::String::ConstSharedPtr msg)
+{
+    std::string stage = msg->data;
+    const std::string prefix = "Mode = ";
+    if (stage.rfind(prefix, 0) == 0) {
+        stage = stage.substr(prefix.length());
+    }
+
+    QMetaObject::invokeMethod(
+        stage_view_,
+        [this, stage]() {
+            stage_view_->setText(QString::fromStdString(stage));
+        },
+        Qt::QueuedConnection
+    );
+}
+
+// publish mode 
+void MainPanel::publishMode(const std::string & mode)
+{
+    if (!mode_pub_) {
+        return;
+    }
+
+    //       string right  now 
+
+    std_msgs::msg::String msg;
+    msg.data = "Mode = " + mode;
+    mode_pub_->publish(msg);
+    RCLCPP_INFO(
+        node_ptr_->get_raw_node()->get_logger(),
+        "%s",
+        msg.data.c_str()
+    );
+    
 }
 
 // Callback function for image subscription
