@@ -129,17 +129,17 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
-        top_camera_holder_link:
+        camera_holder_link:
           Alpha: 1
           Show Axes: false
           Show Trail: false
           Value: true
-        top_camera_link:
+        camera_link:
           Alpha: 1
           Show Axes: false
           Show Trail: false
           Value: true
-        top_camera_optical_link:
+        camera_optical_link:
           Alpha: 1
           Show Axes: false
           Show Trail: false
@@ -202,15 +202,15 @@ Visualization Manager:
           Value: true
         tag_0:
           Value: true
-        top_camera_color_frame:
+        camera_color_frame:
           Value: true
-        top_camera_color_optical_frame:
+        camera_color_optical_frame:
           Value: true
-        top_camera_holder_link:
+        camera_holder_link:
           Value: true
-        top_camera_link:
+        camera_link:
           Value: true
-        top_camera_optical_link:
+        camera_optical_link:
           Value: true
       Marker Scale: 1
       Name: TF
@@ -239,13 +239,13 @@ Visualization Manager:
               rear_right_steering_rod_link:
                 rear_right_wheel_link:
                   {}
-              top_camera_holder_link:
-                top_camera_link:
-                  top_camera_color_frame:
-                    top_camera_color_optical_frame:
+              camera_holder_link:
+                camera_link:
+                  camera_color_frame:
+                    camera_color_optical_frame:
                       tag_0:
                         {}
-                  top_camera_optical_link:
+                  camera_optical_link:
                     {}
       Update Interval: 0
       Value: true
