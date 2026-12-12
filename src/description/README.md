@@ -59,16 +59,16 @@ ros2 topic pub --once /cmd_pos/deposition_extension std_msgs/msg/Float64 '{data:
 | --- | --- |
 | `/joint_states` | `sensor_msgs/msg/JointState`; measured positions/velocities for all moving joints |
 | `/extraction/extension/state` | `sensor_msgs/msg/JointState`; `position[0]`: top 0 m, bottom -0.20 m; `velocity[0]` in m/s |
-| `/top_camera/image` | `sensor_msgs/msg/Image`; simulated colour image |
-| `/top_camera/depth_image` | `sensor_msgs/msg/Image`; simulated depth image |
-| `/top_camera/camera_info` | `sensor_msgs/msg/CameraInfo`; simulated calibration |
+| `/camera/image` | `sensor_msgs/msg/Image`; simulated colour image |
+| `/camera/depth_image` | `sensor_msgs/msg/Image`; simulated depth image |
+| `/camera/camera_info` | `sensor_msgs/msg/CameraInfo`; simulated calibration |
 
 ```bash
 ros2 topic echo /extraction/extension/state --field position
 ros2 run rqt_image_view rqt_image_view
 ```
 
-Choose `/top_camera/image` in the image viewer. For the robot model, run RViz,
+Choose `/camera/image` in the image viewer. For the robot model, run RViz,
 set Fixed Frame to `base_link`, and add RobotModel using `/robot_description`.
 
 ## Notes

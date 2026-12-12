@@ -372,7 +372,7 @@
        ========================================================= -->
   <xacro:include filename="camera.xacro"/>
 
-  <link name="top_camera_holder_link">
+  <link name="camera_holder_link">
     <visual>
       <geometry><cylinder radius="0.04" length="0.04"/></geometry>
       <material name="dark_gray"/>
@@ -383,13 +383,13 @@
     </inertial>
   </link>
 
-  <joint name="top_camera_holder_joint" type="fixed">
+  <joint name="camera_holder_joint" type="fixed">
     <parent link="chassis"/>
-    <child link="top_camera_holder_link"/>
+    <child link="camera_holder_link"/>
     <origin xyz="0.36 0 0.45" rpy="0 0 0"/>
   </joint>
 
-  <xacro:realsense name="top_camera" parent="top_camera_holder_link">
+  <xacro:realsense name="camera" parent="camera_holder_link">
     <!-- Camera body +X points straight forward; keep the optical transform
          in camera.xacro so optical +Z also points forward. -->
     <origin xyz="0.03 0 0.04" rpy="0 0 0"/>
