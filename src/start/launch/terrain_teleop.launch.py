@@ -79,9 +79,9 @@ def launch_setup(context):
             '/cmd_vel/rr_wheel@std_msgs/msg/Float64]gz.msgs.Double',
             '/world/lunabotics_terrain_arena/model/melbot/joint_state@sensor_msgs/msg/JointState[gz.msgs.Model',
             '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
-            '/top_camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
-            '/top_camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image',
-            '/top_camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
+            '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
         ],
         remappings=[
             ('/world/lunabotics_terrain_arena/model/melbot/joint_state', '/joint_states')

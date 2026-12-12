@@ -32,10 +32,10 @@ RealSense, AprilTag, image processing and RViz packages needed by your launch.
 | ROS → Gazebo | `/cmd_pos/deposition_extension` | `Float64`, metres |
 | ROS → Gazebo | `/cmd_vel/extraction_extension`, `/cmd_vel/extraction_chain` | `Float64`, m/s and rad/s respectively |
 | Gazebo → ROS | `/joint_states`, `/extraction/extension/state` | `sensor_msgs/msg/JointState` |
-| Gazebo → ROS | `/top_camera/image`, `/top_camera/depth_image`, `/top_camera/camera_info` | `Image`, `Image`, `CameraInfo` |
+| Gazebo → ROS | `/camera/image`, `/camera/depth_image`, `/camera/camera_info` | `Image`, `Image`, `CameraInfo` |
 | Gazebo → ROS | `/clock` | `rosgraph_msgs/msg/Clock` |
 | Empty-world launch only | `/imu_data` → `/odom`, `/tf` | IMU input and IMU odometry outputs |
-| AprilTag test | `/camera/top_camera/color/...` → `/detections`, `/perception/tag/observations`, `/tag_pose` | Physical-camera detection and localization |
+| AprilTag test | `/camera/camera/color/...` → `/detections`, `/perception/tag/observations`, `/tag_pose` | Physical-camera detection and localization |
 | Navigation | `/map`, `/goal`, `/odom` → `/plan`, `/waypoints`, `/cmd_vel` | See [navigation_server](../navigation_server/README.md) |
 
 ## Notes

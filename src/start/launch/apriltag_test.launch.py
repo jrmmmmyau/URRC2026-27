@@ -32,7 +32,7 @@ def generate_launch_description():
             ),
             launch_arguments={
                 'camera_namespace': 'camera',
-                'camera_name': 'top_camera',
+                'camera_name': 'camera',
                 'enable_color': 'true',
                 'enable_depth': 'false',
                 'rgb_camera.color_profile': LaunchConfiguration('color_profile'),
