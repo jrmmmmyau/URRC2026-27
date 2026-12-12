@@ -38,6 +38,7 @@ private:
     rclcpp::Subscription<geometry_msgs::msg::PoseWithCovarianceStamped>::SharedPtr pose_sub_;
     rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr grid_pub_;
     rclcpp::TimerBase::SharedPtr visualization_timer_; // RViz: 2 Hz
+    std::unique_ptr<tf2_ros::TransformBroadcaster> map_to_base_broadcaster_;
 
     // Future full-map publisher (message format / publish rate TBD):
     // rclcpp::Publisher<YOUR_3D_MAP_MSG>::SharedPtr full_map_pub_;

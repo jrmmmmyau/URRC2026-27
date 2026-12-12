@@ -49,6 +49,7 @@ Mapping::Mapping()
     grid_pub_ = create_publisher<visualization_msgs::msg::Marker>(
         "/voxel_map", rclcpp::QoS(1).transient_local());
 
+    map_to_base_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
     map_.resize(width_ * height_ * depth_); // All voxels start at danger=-1, confidence=0
 
     // Publish RViz visualization at 2 Hz, independent of camera frame rate.
@@ -175,6 +176,8 @@ void Mapping::depth_callback(const sensor_msgs::msg::Image::SharedPtr msg)
         }
     }
     // Do not publish visualization here; visualization_timer_ handles it.
+    map_to_base_broadcaster_->sendTransform(
+        tf2::Stamped<tf2::Transform>(map_to_base_, image_stamp, "map"));
 }
 
 void Mapping::fuse_cell(int x, int y, int z, double observed_danger)
