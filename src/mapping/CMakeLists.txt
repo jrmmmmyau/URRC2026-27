@@ -15,6 +15,7 @@ find_package(visualization_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
 
 add_executable(mapping_2d_node
   src/mapping_2D.cpp
@@ -52,6 +53,7 @@ ament_target_dependencies(mapping_3d_node
   geometry_msgs
   std_msgs
   tf2
+  tf2_ros
 )
 target_link_libraries(mapping_3d_node
   ${OpenCV_LIBRARIES}

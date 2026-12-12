@@ -103,6 +103,18 @@ void Mapping::pose_callback(
     map_to_base_.setRotation(rotation);
     pose_stamp_ = stamp;
     has_pose_ = true;
+    geometry_msgs::msg::TransformStamped map_to_base_tf;
+    map_to_base_tf.header.stamp = msg->header.stamp;
+    map_to_base_tf.header.frame_id = "map";
+    map_to_base_tf.child_frame_id = "camera_link";
+    map_to_base_tf.transform.translation.x = p.x;
+    map_to_base_tf.transform.translation.y = p.y;
+    map_to_base_tf.transform.translation.z = p.z;
+    map_to_base_tf.transform.rotation.x = q.x;
+    map_to_base_tf.transform.rotation.y = q.y;
+    map_to_base_tf.transform.rotation.z = q.z;
+    map_to_base_tf.transform.rotation.w = q.w;
+    map_to_base_broadcaster_->sendTransform(map_to_base_tf);
 }
 
 void Mapping::depth_callback(const sensor_msgs::msg::Image::SharedPtr msg)
@@ -176,8 +188,7 @@ void Mapping::depth_callback(const sensor_msgs::msg::Image::SharedPtr msg)
         }
     }
     // Do not publish visualization here; visualization_timer_ handles it.
-    map_to_base_broadcaster_->sendTransform(
-        tf2::Stamped<tf2::Transform>(map_to_base_, image_stamp, "map"));
+    
 }
 
 void Mapping::fuse_cell(int x, int y, int z, double observed_danger)
