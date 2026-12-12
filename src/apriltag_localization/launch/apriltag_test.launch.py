@@ -21,11 +21,11 @@ def generate_launch_description():
             default_value='848x480x30',
             description='RealSense RGB stream resolution and frame rate',
         ),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(
-                os.path.join(start_share, 'launch', 'sim.launch.py')
-            ),
-        ),
+        # IncludeLaunchDescription(
+        #     PythonLaunchDescriptionSource(
+        #         os.path.join(start_share, 'launch', 'sim.launch.py')
+        #     ),
+        # ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(camera_share, 'launch', 'rs_launch.py')
@@ -45,22 +45,22 @@ def generate_launch_description():
                 )
             ),
         ),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(
-                os.path.join(perception_share, 'launch', 'tag_observation.launch.py')
-            ),
-            launch_arguments={
-                'base_frame': LaunchConfiguration('base_frame'),
-                'observations_topic': LaunchConfiguration('observations_topic'),
-            }.items(),
-        ),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(
-                os.path.join(apriltag_share, 'launch', 'apriltag.launch.py')
-            ),
-            launch_arguments={
-                'base_frame': LaunchConfiguration('base_frame'),
-                'observations_topic': LaunchConfiguration('observations_topic'),
-            }.items(),
-        ),
+        # IncludeLaunchDescription(
+        #     PythonLaunchDescriptionSource(
+        #         os.path.join(perception_share, 'launch', 'tag_observation.launch.py')
+        #     ),
+        #     launch_arguments={
+        #         'base_frame': LaunchConfiguration('base_frame'),
+        #         'observations_topic': LaunchConfiguration('observations_topic'),
+        #     }.items(),
+        # ),
+        # IncludeLaunchDescription(
+        #     PythonLaunchDescriptionSource(
+        #         os.path.join(apriltag_share, 'launch', 'apriltag.launch.py')
+        #     ),
+        #     launch_arguments={
+        #         'base_frame': LaunchConfiguration('base_frame'),
+        #         'observations_topic': LaunchConfiguration('observations_topic'),
+        #     }.items(),
+        # ),
     ])

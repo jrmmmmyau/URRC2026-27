@@ -4,7 +4,7 @@ tag_localizer:
     base_frame: camera_link
     position_stddev: 0.05
     angle_stddev: 0.05
-    move_threshold: 0.1
+    move_threshold: 0.2
 
     # Known tag positions in the field; translations are meters, angles radians.
     tag_ids: [0]
