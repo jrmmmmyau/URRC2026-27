@@ -5,6 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 def generate_launch_description():
@@ -18,7 +19,7 @@ def generate_launch_description():
         DeclareLaunchArgument('observations_topic', default_value='/perception/tag/observations'),
         DeclareLaunchArgument(
             'color_profile',
-            default_value='848x480x30',
+            default_value='1280x720x30',
             description='RealSense RGB stream resolution and frame rate',
         ),
         # IncludeLaunchDescription(
@@ -63,4 +64,19 @@ def generate_launch_description():
         #         'observations_topic': LaunchConfiguration('observations_topic'),
         #     }.items(),
         # ),
+        Node(
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            name='static_transform_publisher',
+            arguments=[
+                '--x', '0.0',
+                '--y', '0.0',
+                '--z', '0.0',
+                '--roll', '0.0',
+                '--pitch', '1.5708',
+                '--yaw', '0.0',
+                '--frame-id', 'tag_0',
+                '--child-frame-id', 'tag_reference',
+            ]
+        ),
     ])
