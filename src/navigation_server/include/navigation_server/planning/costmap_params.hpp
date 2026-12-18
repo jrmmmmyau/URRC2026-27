@@ -2,7 +2,7 @@
 // Declares/reads the costmap ROS parameters. Both the planner and the verifier call this
 // so they always build the same costmap (set the values once in a shared params YAML).
 #include <rclcpp/rclcpp.hpp>
-#include "costmap.hpp"
+#include "navigation_server/planning/costmap.hpp"
 
 inline costmap::Params load_costmap_params(rclcpp::Node &node)
 {

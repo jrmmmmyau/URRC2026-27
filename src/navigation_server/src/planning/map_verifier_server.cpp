@@ -11,8 +11,8 @@
 #include <utility>
 
 #include "navigation_server/srv/plan_path.hpp"
-#include "costmap.hpp"
-#include "costmap_params.hpp"
+#include "navigation_server/planning/costmap.hpp"
+#include "navigation_server/planning/costmap_params.hpp"
 
 // A cell counts as "changed" if its decoded value moved by at least this much (0..254 scale)
 // or it flipped between unknown and known.

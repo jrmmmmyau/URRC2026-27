@@ -1,4 +1,4 @@
-#include "astar.hpp"
+#include "navigation_server/planning/astar.hpp"
 #include <cstdio>
 #include <cassert>
 static int8_t enc(int byte) { return static_cast<int8_t>(static_cast<uint8_t>(byte)); }

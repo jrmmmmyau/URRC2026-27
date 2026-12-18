@@ -1,6 +1,6 @@
 #pragma once
 // ROS-free A* over a costmap::Costmap (8-connected, turn penalty, heap-based open list).
-#include "costmap.hpp"
+#include "navigation_server/planning/costmap.hpp"
 
 #include <cmath>
 #include <functional>

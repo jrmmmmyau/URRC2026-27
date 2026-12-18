@@ -1,4 +1,5 @@
 #include "rclcpp/rclcpp.hpp"
+#include "ament_index_cpp/get_package_share_directory.hpp"
 #include "nav_msgs/msg/occupancy_grid.hpp"
 
 #include <chrono>
@@ -13,12 +14,12 @@ public:
   MapPublisher()
   : Node("map_publisher")
   {
-    // Load the PGM map
-    std::ifstream image_file(
-      "/home/wajdar/ros2_ws/URRC2026-27/navigation_server/maps/map2.pgm",
-      std::ios::binary);
+    const auto map_file = declare_parameter<std::string>(
+      "map_file",
+      ament_index_cpp::get_package_share_directory("navigation_server") + "/maps/map2.pgm");
+    std::ifstream image_file(map_file, std::ios::binary);
     if (!image_file) {
-      throw std::runtime_error("Could not open map2.pgm");
+      throw std::runtime_error("Could not open map: " + map_file);
     }
 
     std::string magic = next_token(image_file);

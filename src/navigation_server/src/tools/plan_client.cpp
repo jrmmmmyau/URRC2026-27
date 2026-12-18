@@ -148,7 +148,7 @@ int main(int argc, char **argv)
 
   // Require four coordinates
   if (argc != 5) {
-    std::cout << "Usage: python3 plan_client.py START_X START_Y GOAL_X GOAL_Y" << std::endl;
+    std::cout << "Usage: ros2 run navigation_server plan_client START_X START_Y GOAL_X GOAL_Y" << std::endl;
     return 0;
   }
 

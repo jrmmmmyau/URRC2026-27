@@ -9,9 +9,9 @@
 #include <cmath>
 #include <memory>
 
-#include "costmap.hpp"
-#include "costmap_params.hpp"
-#include "astar.hpp"
+#include "navigation_server/planning/costmap.hpp"
+#include "navigation_server/planning/costmap_params.hpp"
+#include "navigation_server/planning/astar.hpp"
 
 static costmap::Params g_cm_params;
 static astar::Params g_astar_params;
