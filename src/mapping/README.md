@@ -70,8 +70,6 @@ ros2 topic echo /voxel_map --once --field points
 
 Wait for a detection and a nonempty voxel marker. If the image is blank, check Gazebo rendering and the camera bridge. If the image shows the tag but poses are absent, check `/detections`, the observer's TF warnings and the localizer's `Loaded 1 tag(s)` startup message. The existing 0.2 s pose/depth gate still applies.
 
-Offline regression checks render the board from its SDF geometry, decode it with OpenCV and recover the camera/root pose from the configured tag pose. They also expand both robot variants and check bridge inputs. On ROS: `colcon test --packages-select mapping` followed by `colcon test-result --verbose`. These checks do not replace an actual Gazebo rendering/ROS integration run.
-
 ## Topics and TF
 
 | Direction | Topic | Type / frame |
