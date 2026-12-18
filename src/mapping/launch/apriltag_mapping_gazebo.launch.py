@@ -15,6 +15,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
     mapping_share = get_package_share_directory('mapping')
+    rviz_share = get_package_share_directory('rviz')
     description_share = get_package_share_directory('description')
     perception_share = get_package_share_directory('perception')
     gazebo_share = get_package_share_directory('ros_gz_sim')
@@ -105,6 +106,6 @@ def generate_launch_description():
         Node(
             package='rviz2', executable='rviz2', name='rviz2',
             parameters=[sim_time], condition=IfCondition(LaunchConfiguration('rviz')),
-            arguments=['-d', PathJoinSubstitution([mapping_share, 'rviz', 'mapping_gazebo.rviz'])],
+            arguments=['-d', PathJoinSubstitution([rviz_share, 'gazebo_mapping.rviz'])],
         ),
     ])
