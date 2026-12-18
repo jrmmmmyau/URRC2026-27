@@ -1,5 +1,6 @@
 #include "driver/teleop_driver.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <functional>
@@ -10,11 +11,9 @@ namespace {
 double wheel_radius = 0.09;
 double wheel_x = 0.32;
 double wheel_y = 0.24;
-double steering_tolerance = 0.075;
-constexpr double steering_release_tolerance = 0.15;  // hysteresis, radians
+constexpr double angular_command_deadband = 0.01;  // cmd_vel rad/s, not steering error
+constexpr double steering_release_tolerance = driver_control::SteeringSettler::release_tolerance;
 constexpr double stopped_speed_tolerance = 0.1;  // wheel rad/s
-constexpr double steering_speed_tolerance = 0.1;  // steering joint rad/s
-constexpr double steering_settle_seconds = 0.2;
 constexpr auto feedback_timeout = std::chrono::milliseconds(500);
 }
 
@@ -60,6 +59,7 @@ void Teleop_driver::joint_state_callback(
     const sensor_msgs::msg::JointState::SharedPtr msg) {
   // Accumulate independent joint updates, without refreshing missing values.
   const auto received_at = std::chrono::steady_clock::now();
+  const double sample_time = this->now().seconds();
   const char *steering_names[] = {
       "front_left_steering_joint", "front_right_steering_joint",
       "rear_left_steering_joint", "rear_right_steering_joint"};
@@ -67,6 +67,8 @@ void Teleop_driver::joint_state_callback(
       "front_left_wheel_spin_joint", "front_right_wheel_spin_joint",
       "rear_left_wheel_spin_joint", "rear_right_wheel_spin_joint"};
   double *angles[] = {&fl_angle_, &fr_angle_, &rl_angle_, &rr_angle_};
+  const double targets[] = {fl_applied_target_, fr_applied_target_,
+                           rl_applied_target_, rr_applied_target_};
   double *speeds[] = {&fl_speed_actual_, &fr_speed_actual_,
                       &rl_speed_actual_, &rr_speed_actual_};
   for (size_t i = 0; i < msg->name.size(); ++i) {
@@ -75,21 +77,19 @@ void Teleop_driver::joint_state_callback(
         if (i < msg->position.size() && std::isfinite(msg->position[i])) {
           *angles[wheel] = msg->position[i];
           feedback_times_[wheel] = received_at;
-        } else {
+          if (transition_ == Transition::STEERING) {
+            steering_settler_.observe(wheel, targets[wheel], *angles[wheel], sample_time);
+          }
+        } else if (i < msg->position.size()) {
           feedback_times_[wheel] = {};  // explicitly invalid feedback
-        }
-        if (i < msg->velocity.size() && std::isfinite(msg->velocity[i])) {
-          steering_speeds_[wheel] = msg->velocity[i];
-          feedback_times_[wheel + 8] = received_at;
-        } else {
-          feedback_times_[wheel + 8] = {};
+          steering_settler_.reset();
         }
       }
       if (msg->name[i] == wheel_names[wheel]) {
         if (i < msg->velocity.size() && std::isfinite(msg->velocity[i])) {
           *speeds[wheel] = msg->velocity[i];
           feedback_times_[wheel + 4] = received_at;
-        } else {
+        } else if (i < msg->velocity.size()) {
           feedback_times_[wheel + 4] = {};
         }
       }
@@ -103,8 +103,13 @@ void Teleop_driver::cmd_vel_callback(
   const double vx = msg->linear.x;
   const double angular_z = msg->angular.z;
 
+  if (!std::isfinite(vx) || !std::isfinite(angular_z)) {
+    fl_speed_cmd_ = fr_speed_cmd_ = rl_speed_cmd_ = rr_speed_cmd_ = 0.0;
+    return;
+  }
+
   // Drive forward with all four wheels straight.
-  if (std::abs(vx) > 0.01 && std::abs(angular_z) < steering_tolerance) {
+  if (std::abs(vx) > 0.01 && std::abs(angular_z) < angular_command_deadband) {
     fl_target_ = 0.0;
     fr_target_ = 0.0;
     rl_target_ = 0.0;
@@ -118,7 +123,7 @@ void Teleop_driver::cmd_vel_callback(
   }
 
   // Spin in place with each wheel tangent to its circle around the chassis center.
-  else if (std::abs(angular_z) > steering_tolerance) {
+  else if (std::abs(angular_z) >= angular_command_deadband) {
     const double wheel_speed =
         std::abs(angular_z) * std::hypot(wheel_x, wheel_y) / wheel_radius;
 
@@ -172,13 +177,6 @@ bool Teleop_driver::wheels_are_aligned(double tolerance) const {
     return false;
   }
 
-  // RCLCPP_INFO(this->get_logger(),
-  //     "Errors: FL=%.3f | FR=%.3f | RL=%.3f | RR=%.3f",
-  //     angle_error(fl_target_, fl_angle_),
-  //     angle_error(fr_target_, fr_angle_),
-  //     angle_error(rl_target_, rl_angle_),
-  //     angle_error(rr_target_, rr_angle_));
-
   return std::abs(angle_error(fl_target_ , fl_angle_)) < tolerance &&
          std::abs(angle_error(fr_target_ , fr_angle_)) < tolerance &&
          std::abs(angle_error(rl_target_ , rl_angle_)) < tolerance &&
@@ -193,25 +191,16 @@ bool Teleop_driver::wheels_are_stopped() const {
          std::abs(rr_speed_actual_) < stopped_speed_tolerance;
 }
 
-bool Teleop_driver::steering_is_stopped() const {
-  for (double speed : steering_speeds_) {
-    if (std::abs(speed) >= steering_speed_tolerance) {
-      return false;
-    }
-  }
-  return true;
-}
-
 void Teleop_driver::publish_commands() {
   const bool feedback_valid = feedback_is_fresh();
-  const auto now = this->now();
+  const auto previous_transition = transition_;
   const bool target_changed =
       fl_target_ != fl_applied_target_ || fr_target_ != fr_applied_target_ ||
       rl_target_ != rl_applied_target_ || rr_target_ != rr_applied_target_;
 
   if (!feedback_valid || target_changed) {
     transition_ = Transition::BRAKING;
-    steering_settling_ = false;
+    steering_settler_.reset();
   }
   if (feedback_valid) {
     if (transition_ == Transition::BRAKING && wheels_are_stopped()) {
@@ -220,23 +209,37 @@ void Teleop_driver::publish_commands() {
       rl_applied_target_ = rl_target_;
       rr_applied_target_ = rr_target_;
       transition_ = Transition::STEERING;
-      steering_settling_ = false;
+      steering_settler_.reset();
     }
-    if (transition_ == Transition::STEERING) {
-      if (!wheels_are_aligned(steering_tolerance) || !steering_is_stopped()) {
-        steering_settling_ = false;
-      } else if (!steering_settling_ || now < steering_settled_since_) {
-        steering_settled_since_ = now;
-        steering_settling_ = true;
-      } else if ((now - steering_settled_since_).seconds() >= steering_settle_seconds) {
-        transition_ = Transition::DRIVING;
-        steering_settling_ = false;
-      }
+    if (transition_ == Transition::STEERING && steering_settler_.ready()) {
+      transition_ = Transition::DRIVING;
     } else if (transition_ == Transition::DRIVING &&
                !wheels_are_aligned(steering_release_tolerance)) {
       transition_ = Transition::BRAKING;
-      steering_settling_ = false;
+      steering_settler_.reset();
     }
+  }
+
+  if (transition_ != previous_transition) {
+    const char * phase = transition_ == Transition::BRAKING ? "braking" :
+      transition_ == Transition::STEERING ? "steering" : "driving";
+    RCLCPP_INFO(get_logger(), "Drive transition: %s", phase);
+  }
+  const bool motion_requested = fl_speed_cmd_ != 0.0 || fr_speed_cmd_ != 0.0 ||
+    rl_speed_cmd_ != 0.0 || rr_speed_cmd_ != 0.0;
+  if (motion_requested && transition_ != Transition::DRIVING) {
+    const double maximum_error = std::max({
+      std::abs(angle_error(fl_target_, fl_angle_)),
+      std::abs(angle_error(fr_target_, fr_angle_)),
+      std::abs(angle_error(rl_target_, rl_angle_)),
+      std::abs(angle_error(rr_target_, rr_angle_))});
+    const double maximum_speed = std::max({std::abs(fl_speed_actual_),
+      std::abs(fr_speed_actual_), std::abs(rl_speed_actual_), std::abs(rr_speed_actual_)});
+    const char * reason = !feedback_valid ? "missing/stale joint feedback" :
+      transition_ == Transition::BRAKING ? "wheels to stop" : "steering positions to settle";
+    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 2000,
+      "Waiting for %s (max steering error %.3f rad, max wheel speed %.3f rad/s)",
+      reason, maximum_error, maximum_speed);
   }
 
   std_msgs::msg::Float64 fl_steering;

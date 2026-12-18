@@ -34,6 +34,7 @@ add_executable(teleop_driver_node
   src/teleop_driver_node.cpp
   src/driver/teleop_driver.cpp
 )
+target_compile_features(teleop_driver_node PRIVATE cxx_std_17)
 
 target_include_directories(teleop_driver_node PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -56,5 +57,13 @@ install(
   DIRECTORY include/
   DESTINATION include
 )
+
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(steering_settler_test test/steering_settler_test.cpp)
+  target_include_directories(steering_settler_test PRIVATE include)
+  target_compile_features(steering_settler_test PRIVATE cxx_std_17)
+  add_test(NAME steering_settler COMMAND steering_settler_test)
+endif()
 
 ament_package()
