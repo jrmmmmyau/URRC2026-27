@@ -1,5 +1,7 @@
 # description
 
+For the camera/AprilTag/voxel simulation, run `ros2 launch mapping apriltag_mapping_gazebo.launch.py`; see [mapping](../mapping/README.md#gazebo-test). It uses this robot's fixed `base_link` → `camera_link` mount. Xacro arguments `camera_width`, `camera_height`, `camera_rate` and `camera_noise` customize the RGB-D sensor; defaults are 640×480, 10 Hz and 0.007 noise. `camera_world_sensor_system:=true` uses the Sensors plugin from the test world instead of adding another one from the model.
+
 ## Model files
 
 This package has no standalone executable; [start](../start/README.md) loads the robot into Gazebo and RViz.

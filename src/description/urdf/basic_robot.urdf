@@ -1,6 +1,13 @@
 <?xml version="1.0"?>
 <robot name="melbot" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+  <!-- Overrides for the AprilTag simulation; ordinary launches keep these defaults. -->
+  <xacro:arg name="camera_width" default="640"/>
+  <xacro:arg name="camera_height" default="480"/>
+  <xacro:arg name="camera_rate" default="10"/>
+  <xacro:arg name="camera_noise" default="0.007"/>
+  <xacro:arg name="camera_world_sensor_system" default="false"/>
+
   <!-- =========================
        Global materials
        ========================= -->
@@ -389,7 +396,9 @@
     <origin xyz="0.36 0 0.45" rpy="0 0 0"/>
   </joint>
 
-  <xacro:realsense name="camera" parent="camera_holder_link">
+  <xacro:realsense name="camera" parent="camera_holder_link"
+                   width="$(arg camera_width)" height="$(arg camera_height)"
+                   rate="$(arg camera_rate)" noise="$(arg camera_noise)">
     <!-- Camera body +X points straight forward; keep the optical transform
          in camera.xacro so optical +Z also points forward. -->
     <origin xyz="0.03 0 0.04" rpy="0 0 0"/>
@@ -502,9 +511,11 @@ gazebo plug in for joints
     </plugin>
 
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
-    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
-      <render_engine>ogre2</render_engine>
-    </plugin>
+    <xacro:unless value="$(arg camera_world_sensor_system)">
+      <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+        <render_engine>ogre2</render_engine>
+      </plugin>
+    </xacro:unless>
 
   </gazebo>
 </robot>

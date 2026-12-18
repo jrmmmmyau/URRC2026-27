@@ -7,11 +7,13 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <stdexcept>
 
 #include "cv_bridge/cv_bridge.hpp"
 #include "opencv2/core.hpp"
 #include "rclcpp/qos.hpp"
 #include "std_msgs/msg/color_rgba.hpp"
+#include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
 
 namespace mapping {
 
@@ -33,6 +35,15 @@ Mapping::Mapping()
   pixel_step_(4)
 {
     const auto sensor_qos = rclcpp::SensorDataQoS();
+    pose_frame_ = declare_parameter<std::string>("pose_frame", "camera_link");
+    tf_child_frame_ = declare_parameter<std::string>("tf_child_frame", "camera_link");
+    if (pose_frame_.empty() || tf_child_frame_.empty() || tf_child_frame_ == "map") {
+        throw std::invalid_argument("Set nonempty pose_frame and tf_child_frame; child cannot be map.");
+    }
+    if (tf_child_frame_ != pose_frame_) {
+        tf_buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
+        tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
+    }
 
     depth_sub_ = create_subscription<sensor_msgs::msg::Image>(
         "/camera/camera/depth/image_rect_raw", sensor_qos,
@@ -103,17 +114,28 @@ void Mapping::pose_callback(
     map_to_base_.setRotation(rotation);
     pose_stamp_ = stamp;
     has_pose_ = true;
+
+    // The robot model already parents camera_link under base_link. Publish the
+    // localized robot root in simulation, while mapping still uses camera pose.
+    tf2::Transform map_to_child = map_to_base_;
+    if (tf_buffer_) {
+        try {
+            const auto mount = tf_buffer_->lookupTransform(
+                pose_frame_, tf_child_frame_, stamp);
+            tf2::Transform pose_to_child;
+            tf2::fromMsg(mount.transform, pose_to_child);
+            map_to_child *= pose_to_child;
+        } catch (const tf2::TransformException & error) {
+            RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000,
+                "Waiting for camera mount TF: %s", error.what());
+            return;
+        }
+    }
     geometry_msgs::msg::TransformStamped map_to_base_tf;
     map_to_base_tf.header.stamp = msg->header.stamp;
     map_to_base_tf.header.frame_id = "map";
-    map_to_base_tf.child_frame_id = "camera_link";
-    map_to_base_tf.transform.translation.x = p.x;
-    map_to_base_tf.transform.translation.y = p.y;
-    map_to_base_tf.transform.translation.z = p.z;
-    map_to_base_tf.transform.rotation.x = q.x;
-    map_to_base_tf.transform.rotation.y = q.y;
-    map_to_base_tf.transform.rotation.z = q.z;
-    map_to_base_tf.transform.rotation.w = q.w;
+    map_to_base_tf.child_frame_id = tf_child_frame_;
+    map_to_base_tf.transform = tf2::toMsg(map_to_child);
     map_to_base_broadcaster_->sendTransform(map_to_base_tf);
 }
 

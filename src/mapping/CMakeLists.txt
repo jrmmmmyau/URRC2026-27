@@ -16,6 +16,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
+find_package(tf2_geometry_msgs REQUIRED)
 
 add_executable(mapping_2d_node
   src/mapping_2D.cpp
@@ -54,6 +55,7 @@ ament_target_dependencies(mapping_3d_node
   std_msgs
   tf2
   tf2_ros
+  tf2_geometry_msgs
 )
 target_link_libraries(mapping_3d_node
   ${OpenCV_LIBRARIES}
@@ -74,9 +76,13 @@ install(DIRECTORY include/
 )
 
 install(
-  DIRECTORY launch
+  DIRECTORY launch config worlds rviz
   DESTINATION share/${PROJECT_NAME}
 )
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(gazebo_mapping test/test_gazebo_mapping.py TIMEOUT 60)
+endif()
 
 ament_package()

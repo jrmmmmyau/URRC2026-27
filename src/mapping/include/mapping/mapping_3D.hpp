@@ -2,6 +2,8 @@
 
 #include <utility>
 #include <vector>
+#include <memory>
+#include <string>
 
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/image.hpp"
@@ -10,6 +12,8 @@
 #include "geometry_msgs/msg/pose_with_covariance_stamped.hpp"
 #include "tf2/LinearMath/Transform.h"
 #include "tf2_ros/transform_broadcaster.h"
+#include "tf2_ros/buffer.h"
+#include "tf2_ros/transform_listener.h"
 
 namespace mapping {
 
@@ -40,6 +44,10 @@ private:
     rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr grid_pub_;
     rclcpp::TimerBase::SharedPtr visualization_timer_; // RViz: 2 Hz
     std::unique_ptr<tf2_ros::TransformBroadcaster> map_to_base_broadcaster_;
+    std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
+    std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
+    std::string pose_frame_;
+    std::string tf_child_frame_;
 
     // Future full-map publisher (message format / publish rate TBD):
     // rclcpp::Publisher<YOUR_3D_MAP_MSG>::SharedPtr full_map_pub_;
