@@ -12,9 +12,9 @@ namespace driver_control {
 // can be absent or noisy even when the steering position is already stationary.
 class SteeringSettler {
 public:
-  static constexpr double entry_tolerance = 0.075;  // rad
-  static constexpr double release_tolerance = 0.15;  // rad
-  static constexpr double movement_tolerance = 0.02;  // rad, peak-to-peak
+  static constexpr double entry_tolerance = 0.075;  // how close the settling check starts, rad
+  static constexpr double release_tolerance = 0.15;  // the tolerance for ready state to be lost, rad
+  static constexpr double movement_tolerance = 0.02;  // rad, peak-to-peak of how much it varies
   static constexpr double settle_seconds = 0.2;
 
   void reset() {windows_ = {};}
